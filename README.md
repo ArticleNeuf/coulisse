@@ -26,6 +26,33 @@ Les anciennes résolutions distantes dans les projets ne déterminent plus la ve
 | [TVFilterPage](Sources/Coulisse/TVGrid.swift) et [focus](Sources/Coulisse/Focus.swift) | Bibliothèque, découverte et demandes | Bibliothèques sur Apple TV |
 | [MiniPlayerBar et RoutePicker](Sources/Coulisse/Playback.swift) | Vidéo, AirPlay | Audio, AirPlay |
 
+## Identité Échos
+
+[EchoArtwork.swift](Sources/Coulisse/EchoArtwork.swift) dessine les trois triangles de Projecteur et
+les trois disques de Platine. Le même dessin sert aux icônes, au titre de connexion, aux réglages
+et au petit signe de la barre d’accueil après défilement.
+
+Les couleurs de lancement et d’accent des catalogues Xcode viennent de `EchoBrand`.
+Dans [Coulisse.swift](Sources/Coulisse/Coulisse.swift), `Palette.projecteur` et `Palette.platine`
+les associent aux fonds et aux deux autres couleurs du dégradé `Color.echoGradient`.
+Les commandes principales utilisent `Color.brandContent` sur un fond uni `Color.echoButton`,
+rose pour Projecteur et vert pastel pour Platine. Cette teinte sert aussi à `AccentColor`.
+Les indicateurs de progression conservent le dégradé du logo.
+
+Placer [`echoLaunch`](Sources/Coulisse/EchoLaunch.swift) sur la fenêtre principale, en dehors du
+changement de profil. Le contenu se charge pendant l’animation. Si le formulaire est visible,
+`EchoLoginTitle` donne sa position pour que le nom animé rejoigne le titre. Avec « Réduire les
+animations », le contenu apparaît directement.
+
+Après une modification du dessin, exécuter ces commandes sur Mac depuis le dossier `coulisse`.
+L’export actualise les couleurs et les PNG des deux dépôts voisins pour le lancement, les trois
+variantes d’icônes, le disque par défaut de Platine et les calques et bannières Apple TV.
+
+```sh
+swiftc -parse-as-library Sources/Coulisse/EchoArtwork.swift Outils/ExporterEchos.swift -o /tmp/exporter-echos
+/tmp/exporter-echos
+```
+
 ## Ajouter une collection
 
 1. Partir de [Demandes vidéo](../projecteur/Shared/Views/RequestsView.swift) ou des

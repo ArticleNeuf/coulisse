@@ -56,17 +56,19 @@ public struct MiniPlayerBar<Artwork: View, Trailing: View>: View {
     private let subtitle: String?
     private let error: String?
     private let playing: Bool
+    private let playPauseColor: Color
     private let toggle: () -> Void
     private let artwork: Artwork
     private let trailing: Trailing
 
     public init(title: String, subtitle: String?, error: String? = nil, playing: Bool,
-                toggle: @escaping () -> Void, @ViewBuilder artwork: () -> Artwork,
+                playPauseColor: Color = .echoButton, toggle: @escaping () -> Void, @ViewBuilder artwork: () -> Artwork,
                 @ViewBuilder trailing: () -> Trailing) {
         self.title = title
         self.subtitle = subtitle
         self.error = error
         self.playing = playing
+        self.playPauseColor = playPauseColor
         self.toggle = toggle
         self.artwork = artwork()
         self.trailing = trailing()
@@ -87,6 +89,7 @@ public struct MiniPlayerBar<Artwork: View, Trailing: View>: View {
             Spacer(minLength: 0)
             Button(action: toggle) {
                 Image(systemName: playing ? "pause.fill" : "play.fill")
+                    .foregroundStyle(playPauseColor)
                     .contentTransition(.symbolEffect(.replace))
                     .frame(width: 36, height: 36)
             }
@@ -112,7 +115,7 @@ public struct RoutePicker: UIViewRepresentable {
     public func updateUIView(_ view: AVRoutePickerView, context: Context) {
         view.prioritizesVideoDevices = video
         view.tintColor = UIColor.white.withAlphaComponent(video ? 1 : 0.7)
-        view.activeTintColor = UIColor(Color.brand)
+        view.activeTintColor = UIColor(Color.echoButton)
     }
 }
 #endif

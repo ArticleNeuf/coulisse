@@ -1,43 +1,61 @@
 import SwiftUI
 import CoreText
 
-/// Les couleurs d'une app : trois fonds, du plus sombre au plus clair, et sa couleur de marque
-/// avec le texte qui se lit dessus.
+/// Trois fonds, puis les accents d’Échos et l’encre des boutons.
 public struct Palette: Sendable {
     public var base100: Color
     public var base200: Color
     public var base300: Color
     public var brand: Color
     public var brandContent: Color
+    public var button: Color
+    public var secondary: Color
+    public var edge: Color
 
-    public init(base100: Color, base200: Color, base300: Color, brand: Color, brandContent: Color) {
+    public init(base100: Color, base200: Color, base300: Color, brand: Color, brandContent: Color,
+                secondary: Color? = nil, edge: Color? = nil, button: Color? = nil) {
         self.base100 = base100
         self.base200 = base200
         self.base300 = base300
         self.brand = brand
         self.brandContent = brandContent
+        self.button = button ?? brand
+        self.secondary = secondary ?? brand
+        self.edge = edge ?? secondary ?? brand
     }
 
-    /// Le thème sombre de l'app web DroppedNeedle (`frontend/src/app.css`), celui de Platine.
-    public static let droppedNeedle = Palette(base100: Color(hex: 0x0D120A), base200: Color(hex: 0x161D12),
-                                              base300: Color(hex: 0x1F271B), brand: Color(hex: 0xBBDB9B),
-                                              brandContent: Color(hex: 0x0D120A))
+    private init(_ mark: EchoBrand, surface: UInt32, raised: UInt32, edge: UInt32) {
+        self.init(base100: Color(hex: mark.night), base200: Color(hex: surface), base300: Color(hex: raised),
+                  brand: Color(hex: mark.accent), brandContent: Color(hex: mark.night),
+                  secondary: Color(hex: mark.secondary), edge: Color(hex: edge), button: Color(hex: mark.button))
+    }
+
+    public static let projecteur = Palette(.projecteur, surface: 0x1D123B, raised: 0x30205A, edge: 0xB498FF)
+    public static let platine = Palette(.platine, surface: 0x0A3129, raised: 0x10453A, edge: 0x28D7CE)
+    public static let droppedNeedle = platine
 
     /// Celle de l'app : à choisir au lancement, avant le premier écran.
     /// ponytail: un réglage global posé une fois ; un `Environment` si une app devait changer de palette en route.
-    nonisolated(unsafe) public static var current = droppedNeedle
+    nonisolated(unsafe) public static var current = platine
 }
 
 public extension Color {
     static var base100: Color { Palette.current.base100 }
     static var base200: Color { Palette.current.base200 }
     static var base300: Color { Palette.current.base300 }
-    /// La couleur de marque de l'app : sauge pour Platine.
     static var brand: Color { Palette.current.brand }
     static var brandContent: Color { Palette.current.brandContent }
-    static let sky = Color(hex: 0xAED5F2)
-    static let skyContent = Color(hex: 0x071520)
-    static let sage = Color(hex: 0xBBDB9B)
+    static var echoButton: Color { Palette.current.button }
+    static var echoSecondary: Color { Palette.current.secondary }
+    static var echoGradient: LinearGradient {
+        LinearGradient(colors: [Palette.current.edge, .echoSecondary, .brand],
+                       startPoint: .topLeading, endPoint: .bottomTrailing)
+    }
+
+    /// Noms historiques des états de Platine, en cours puis terminé.
+    static let sky = Palette.platine.edge
+    static let skyContent = Palette.platine.brandContent
+    static let sage = Palette.platine.brand
 
     init(hex: UInt32) {
         self.init(
@@ -49,7 +67,7 @@ public extension Color {
 }
 
 /// La police vit dans le package : on l'enregistre une fois, au premier titre demandé.
-private let fontsRegistered: Void = {
+let fontsRegistered: Void = {
     if let url = Bundle.module.url(forResource: "SpaceGrotesk", withExtension: "ttf") {
         CTFontManagerRegisterFontsForURL(url as CFURL, .process, nil)
     }
@@ -80,21 +98,14 @@ public extension UIFont {
 }
 
 public extension View {
-    /// Le fond vert-noir des pages web, sous les listes comme sous les défilements.
+    /// Le fond aux couleurs de l’app sous les listes et les pages défilantes.
     func pageBackground() -> some View {
         #if os(tvOS)
-        background(
-            LinearGradient(colors: [.base300, .base100], startPoint: .top, endPoint: .center)
-                .ignoresSafeArea()
-        )
+        background { EchoBackdrop().ignoresSafeArea() }
         // La barre latérale nomme déjà la page : le grand titre de tvOS se poserait sur son en-tête.
         .toolbar(.hidden, for: .navigationBar)
         #else
-        scrollContentBackground(.hidden)
-            .background(
-                LinearGradient(colors: [.base300, .base100], startPoint: .top, endPoint: .center)
-                    .ignoresSafeArea()
-            )
+        scrollContentBackground(.hidden).background { EchoBackdrop().ignoresSafeArea() }
         #endif
     }
 

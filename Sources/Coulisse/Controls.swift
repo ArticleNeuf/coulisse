@@ -251,8 +251,8 @@ public struct FilterChip: View {
                 .font(.subheadline.weight(.medium))
                 .padding(.horizontal, 14)
                 .padding(.vertical, 8)
-                .foregroundStyle(selected ? Color.base100 : .primary)
-                .background { if selected { Capsule().fill(Color.brand) } }
+                .foregroundStyle(selected ? Color.brandContent : .primary)
+                .background { if selected { Capsule().fill(Color.echoButton) } }
                 .glassEffect(selected ? .identity : .regular, in: .capsule)
         }
         .buttonStyle(.plain)
@@ -264,9 +264,12 @@ public struct FilterChip: View {
                 Text(name)
             }
             .font(.subheadline.weight(.semibold))
-            .foregroundStyle(selected ? Color.black : .white)
+            .foregroundStyle(selected ? Color.brandContent : .white)
             .padding(.horizontal, 14).frame(minHeight: 34)
-            .background(selected ? Color.white : Color.white.opacity(0.12), in: .capsule)
+            .background {
+                if selected { Capsule().fill(Color.echoButton) }
+                else { Capsule().fill(.white.opacity(0.12)) }
+            }
         }
         .buttonStyle(.plain).pointer()
         .accessibilityAddTraits(selected ? .isSelected : [])

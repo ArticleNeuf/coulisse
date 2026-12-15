@@ -113,14 +113,15 @@ public extension View {
     /// Pas de titre dans la barre tant que l'en-tête de la page se voit ; il revient, petit, une fois
     /// dépassé. `after` : la hauteur défilée à partir de laquelle il revient ; par défaut, plus de la
     /// moitié de l'écran (un en-tête d'image).
-    func titleAfterHeader(_ title: String, after: CGFloat? = nil) -> some View {
-        modifier(TitleAfterHeader(title: title, after: after))
+    func titleAfterHeader(_ title: String, after: CGFloat? = nil, brand: EchoBrand? = nil) -> some View {
+        modifier(TitleAfterHeader(title: title, after: after, brand: brand))
     }
 }
 
 private struct TitleAfterHeader: ViewModifier {
     let title: String
     let after: CGFloat?
+    let brand: EchoBrand?
     @State private var scrolled = false
 
     func body(content: Content) -> some View {
@@ -130,8 +131,12 @@ private struct TitleAfterHeader: ViewModifier {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .principal) {
-                    Text(title).font(.headline).opacity(scrolled ? 1 : 0)
-                        .animation(.easeOut(duration: 0.2), value: scrolled)
+                    HStack(spacing: 7) {
+                        if let brand { EchoMark(brand).frame(width: 24, height: 17) }
+                        Text(title).font(.headline)
+                    }
+                    .opacity(scrolled ? 1 : 0)
+                    .animation(.easeOut(duration: 0.2), value: scrolled)
                 }
             }
             // Le flou sous la barre seulement une fois l'en-tête dépassé : en haut, la page reste nette.

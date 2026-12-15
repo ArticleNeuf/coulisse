@@ -3,22 +3,27 @@ import SwiftUI
 /// Le formulaire de connexion. L’illustration, le focus et la validation restent dans l’app.
 public struct LoginForm<Fields: View, Footer: View>: View {
     private let title: String
+    private let brand: EchoBrand?
     private let subtitle: String
     private let button: String
     private let busy: Bool
+    private let canSubmit: Bool
     private let showsProgress: Bool
     private let error: String?
     private let submit: () -> Void
     private let fields: Fields
     private let footer: Footer
 
-    public init(_ title: String, subtitle: String, button: String, busy: Bool, showsProgress: Bool = true,
+    public init(_ title: String, brand: EchoBrand? = nil, subtitle: String, button: String, busy: Bool, canSubmit: Bool = true,
+                showsProgress: Bool = true,
                 error: String?, submit: @escaping () -> Void, @ViewBuilder fields: () -> Fields,
                 @ViewBuilder footer: () -> Footer = { EmptyView() }) {
         self.title = title
+        self.brand = brand
         self.subtitle = subtitle
         self.button = button
         self.busy = busy
+        self.canSubmit = canSubmit
         self.showsProgress = showsProgress
         self.error = error
         self.submit = submit
@@ -29,7 +34,11 @@ public struct LoginForm<Fields: View, Footer: View>: View {
     public var body: some View {
         VStack(spacing: 22) {
             VStack(spacing: 6) {
-                Text(title).font(.display(48, relativeTo: .largeTitle))
+                if let brand {
+                    EchoLoginTitle(brand)
+                } else {
+                    Text(title).font(.display(48, relativeTo: .largeTitle))
+                }
                 Text(subtitle).font(.subheadline).foregroundStyle(.secondary)
             }
             .padding(.bottom, 10)
@@ -58,11 +67,9 @@ public struct LoginForm<Fields: View, Footer: View>: View {
                 }
                 .frame(maxWidth: .infinity, minHeight: 30)
             }
-            .buttonStyle(.glassProminent)
-            .tint(Color.brand)
-            .foregroundStyle(Color.brandContent)
+            .echoLoginButton()
             .controlSize(.large)
-            .disabled(busy)
+            .disabled(busy || !canSubmit)
             .pointer(loading: busy)
             .accessibilityLabel(button)
 
@@ -90,7 +97,7 @@ public struct LoginField<Content: View>: View {
 
     public var body: some View {
         HStack(spacing: 14) {
-            Image(systemName: kind.rawValue).foregroundStyle(Color.brand).frame(width: 22)
+            Image(systemName: kind.rawValue).foregroundStyle(Color.echoGradient).frame(width: 22)
                 .accessibilityHidden(true)
             switch kind {
             case .server:

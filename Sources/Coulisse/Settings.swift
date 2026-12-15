@@ -31,7 +31,7 @@ public struct IconTile: View {
             case let .symbol(name):
                 Image(systemName: name)
                     .font(.system(size: size / 2, weight: .semibold))
-                    .foregroundStyle(.white)
+                    .foregroundStyle(color == .brand ? Color.brandContent : .white)
                     .frame(width: size, height: size)
                     .background(color.gradient, in: .rect(cornerRadius: size * 8 / 30))
             case let .logo(name):
@@ -78,15 +78,9 @@ public extension View {
         settingsControls()
             #if !os(tvOS)
             .scrollContentBackground(.hidden)
-            .tint(.brand)
+            .tint(.echoButton)
             #endif
-            .background {
-                ZStack {
-                    Color.base100
-                    RadialGradient(colors: [Color.brand.opacity(0.14), .clear], center: .top, startRadius: 0, endRadius: 420)
-                }
-                .ignoresSafeArea()
-            }
+            .background { EchoBackdrop().ignoresSafeArea() }
     }
 
     func settingsRow() -> some View {
@@ -121,7 +115,7 @@ private struct SettingsActionStyle: ButtonStyle {
         var body: some View {
             let destructive = configuration.role == .destructive
             configuration.label
-                .labelStyle(ActionLabel(color: destructive ? .red : .brand))
+                .labelStyle(ActionLabel(color: destructive ? .red : .echoButton))
                 .foregroundStyle(destructive ? Color.red : Color.primary)
                 .contentShape(.rect)
                 .opacity(enabled ? (configuration.isPressed ? 0.5 : 1) : 0.4)

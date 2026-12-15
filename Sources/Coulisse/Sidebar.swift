@@ -19,7 +19,7 @@ public struct SidebarRow: View {
             // Sans couleur explicite, la ligne choisie s'efface quand la fenêtre n'a plus le focus.
             Text(title).foregroundStyle(Color.primary)
         } icon: {
-            Image(systemName: symbol).foregroundStyle(Color.brand)
+            Image(systemName: symbol).foregroundStyle(Color.echoButton)
         }
     }
 }
@@ -96,7 +96,7 @@ public struct SidebarFooter<ID: Hashable, Avatar: View>: View {
                         Text(item.title)
                     } icon: {
                         Image(systemName: item.symbol)
-                            .foregroundStyle(style == .tabView && selected == item.id ? Color.white : Color.brand)
+                            .foregroundStyle(style == .tabView && selected == item.id ? Color.brandContent : Color.echoButton)
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .modifier(FooterRow(style: style, selected: selected == item.id))
@@ -108,6 +108,7 @@ public struct SidebarFooter<ID: Hashable, Avatar: View>: View {
             Button { select(accountID) } label: {
                 HStack(spacing: 10) {
                     avatar.frame(width: style == .tabView ? 28 : 26, height: style == .tabView ? 28 : 26).clipShape(.circle)
+                        .background(style == .tabView && selected == accountID ? Color.brandContent : .clear, in: .circle)
                     Text(account).oneLine()
                     Spacer(minLength: 0)
                 }
@@ -138,7 +139,8 @@ private struct FooterRow: ViewModifier {
             content
                 .padding(.horizontal, 21)
                 .frame(minHeight: 44)
-                .background(selected ? Color.brand : .clear, in: .capsule)
+                .foregroundStyle(selected ? Color.brandContent : Color.primary)
+                .background { if selected { Capsule().fill(Color.echoButton) } }
                 .contentShape(.capsule)
                 .padding(.horizontal, 16)
         }

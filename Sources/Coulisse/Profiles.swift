@@ -25,7 +25,10 @@ public struct ProfileBubble<Face: View>: View {
                 .frame(width: side, height: side)
                 .background(Color.base300)
                 .clipShape(.circle)
-                .overlay { Circle().strokeBorder(focused ? .white : current ? Color.brand : .clear, lineWidth: focused || current ? 5 : 0) }
+                .overlay {
+                    if focused { Circle().strokeBorder(.white, lineWidth: 5) }
+                    else if current { Circle().strokeBorder(Color.echoGradient, lineWidth: 5) }
+                }
                 .shadow(color: .black.opacity(focused ? 0.5 : 0), radius: 20, y: 10)
                 .scaleEffect(focused ? 1.12 : 1)
             VStack(spacing: 2) {
