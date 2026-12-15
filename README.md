@@ -1,8 +1,60 @@
 # Coulisse
 
-Le kit d'interface partagé par Platine et Projecteur : couleurs, police Space Grotesk
-(enregistrée au premier usage, pas besoin d'`UIAppFonts`), fond de page, titres de rayon, pastilles ; l'en-tête des pages principales ; le rangement par lettre et
-sa réglette (`LetterGrid`) ; les rayons qui défilent (`Rail`) ; la barre latérale du Mac et de l'iPad
-(`SidebarRow`, `sidebarList()`, `SidebarFooter`). Tout changement d'interface commun aux deux apps se fait ici.
+Kit SwiftUI de Projecteur et Platine pour iOS, iPadOS, Mac Catalyst et tvOS 26+.
+Il fournit les styles, la police Space Grotesk, les comportements par plateforme et les compositions de page.
+Chaque app choisit sa palette, charge ses données et gère ses actions, ses destinations et ses préférences.
 
-Dans Xcode : *File > Add Package Dependencies…* avec https://github.com/cbrunie/coulisse, puis `import Coulisse`.
+## Développement
+
+Placer les trois dépôts côte à côte et ouvrir `projecteur/Coulisse.xcworkspace`. Chaque projet Xcode
+utilise le paquet local `../coulisse`, y compris quand il est ouvert seul. La recompilation applique
+les modifications du kit aux deux apps. Une machine de compilation doit aussi disposer du dépôt voisin.
+Les anciennes résolutions distantes dans les projets ne déterminent plus la version du kit.
+
+## Où modifier l’interface
+
+| Dans Coulisse | Projecteur | Platine |
+|---|---|---|
+| [CollectionPage, CollectionStatus, CollectionRowLayout](Sources/Coulisse/CollectionPage.swift) | Demandes, Téléchargements | Demandes, Téléchargements |
+| [collectionHeader, FilterBar, SortMenu, CollectionModeButton](Sources/Coulisse/Controls.swift) | Collections, Films, Séries | Collections, Albums, Artistes, Morceaux |
+| [MediaGrid, MediaSections, MediaRow, MediaSkeleton](Sources/Coulisse/Media.swift) | Affiches, résultats, téléchargements | Pochettes, plages, résultats |
+| [Rail, LetterGrid, LetterList](Sources/Coulisse/Collections.swift) | Rayons, bibliothèque A–Z | Rayons, albums, artistes, morceaux |
+| [SearchPage et SearchHistory](Sources/Coulisse/SearchPage.swift) | Jellyfin et Seerr | Bibliothèque et catalogue musical |
+| [LibraryCategory et FollowingPage](Sources/Coulisse/Library.swift) | Bibliothèque, Suivis | Bibliothèque, Suivis |
+| [SettingsPage, ProfileStrip, AccountRow](Sources/Coulisse/AccountSettings.swift), [LoginForm](Sources/Coulisse/LoginForm.swift), [styles](Sources/Coulisse/Settings.swift) | Comptes, connexion, administration | Comptes, connexion, réglages |
+| [ProfilePicker](Sources/Coulisse/Profiles.swift), [SidebarFooter](Sources/Coulisse/Sidebar.swift) | Profils, sélection multiple et barre latérale | Profils et barres latérales iPad et Mac |
+| [TVFilterPage](Sources/Coulisse/TVGrid.swift) et [focus](Sources/Coulisse/Focus.swift) | Bibliothèque, découverte et demandes | Bibliothèques sur Apple TV |
+| [MiniPlayerBar et RoutePicker](Sources/Coulisse/Playback.swift) | Vidéo, AirPlay | Audio, AirPlay |
+
+## Ajouter une collection
+
+1. Partir de [Demandes vidéo](../projecteur/Shared/Views/RequestsView.swift) ou des
+   [téléchargements audio](../platine/iOS/Views/DownloadsView.swift). Conserver le tri, la recherche
+   et le mode de présentation dans l’app. Poser les tâches sur la page qui reste en place au changement de mode.
+2. Passer des éléments identifiables et un état à `CollectionPage`. Pendant une actualisation, conserver
+   les résultats disponibles. Distinguer `.loading`, `.empty`, `.failed`, `.disconnected` et `.filtered`
+   avec remise à zéro des filtres. Les vues de chargement utilisent les mesures du contenu.
+3. Fournir les filtres, la ligne, la carte et les éventuelles actions de la barre. Réutiliser la même
+   `CollectionRowLayout` pour la vignette et l’espacement de `MediaRow`. Le kit dessine les séparateurs.
+   Activer `swipeActions` pour les listes avec balayage sur iPhone et iPad. Sur Mac, la pile défilante
+   garde les menus contextuels de l’app. Les écrans déjà défilants comme `LetterList` utilisent seulement
+   `collectionHeader`. Sur Apple TV, choisir `TVFilterPage` ou la liste native adaptée au focus.
+4. Utiliser `cardButton()` sur les boutons de carte. Il gère le pointeur sur Mac et le focus sur Apple TV.
+   Utiliser `railScroll()` pour les défilements horizontaux intégrés et `skeletonPulse()` pour les formes
+   de chargement. Les formulaires, la barre latérale et les listes éditables gardent leurs conteneurs natifs.
+
+## Vérification
+
+L’aperçu Xcode **Collections et états** dans `CollectionPage.swift` propose des données fixes, une recherche,
+les deux modes, le chargement, la déconnexion et les erreurs. Contrôler une fenêtre étroite et large,
+un titre long, le défilement, le retour arrière, le balayage, le clic droit et les grandes tailles de texte.
+Sur Apple TV, vérifier le passage des filtres à la grille et le retour depuis un écran vide.
+
+Depuis le dépôt Coulisse, lancer les tests avec la commande suivante.
+
+```sh
+xcodebuild -scheme Coulisse -destination 'platform=macOS,variant=Mac Catalyst' test
+```
+
+Depuis Projecteur, `python3 outils/verifier_coulisse.py` recherche les régressions de composition les plus
+courantes dans les deux apps. Ajouter `--build` pour exécuter aussi les tests du kit et les six compilations.
