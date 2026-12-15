@@ -68,12 +68,14 @@ public struct HeaderIcon: View {
 public struct SearchField: View {
     @Binding var text: String
     let prompt: String
+    let submitOnClear: Bool
     let submit: () -> Void
     @FocusState private var focused: Bool
 
-    public init(text: Binding<String>, prompt: String, submit: @escaping () -> Void = {}) {
+    public init(text: Binding<String>, prompt: String, submitOnClear: Bool = false, submit: @escaping () -> Void = {}) {
         _text = text
         self.prompt = prompt
+        self.submitOnClear = submitOnClear
         self.submit = submit
     }
 
@@ -89,8 +91,11 @@ public struct SearchField: View {
                 .textInputAutocapitalization(.never)
                 #endif
             if !text.isEmpty {
-                Button { text = "" } label: { Image(systemName: "xmark.circle.fill").foregroundStyle(.secondary) }
-                    .buttonStyle(.plain)
+                Button {
+                    text = ""
+                    if submitOnClear { submit() }
+                } label: { Image(systemName: "xmark.circle.fill").foregroundStyle(.secondary) }
+                    .buttonStyle(.plain).pointer()
                     .accessibilityLabel("Effacer la recherche")
             }
         }
@@ -153,7 +158,7 @@ private struct UnderEmptyBar: ViewModifier {
             .ignoresSafeArea(.container, edges: .top)
             // La hauteur de l'heure et de l'île : celle de la fenêtre, sans la barre de navigation.
             // Relue à chaque changement de taille (rotation) ; la fenêtre ne se lit que sur le fil principal.
-            .onGeometryChange(for: CGSize.self) { $0.size } action: { _ in statusBar = Screen.windowTop() }
+            .readWindowTop($statusBar)
         #endif
     }
 }
@@ -185,3 +190,23 @@ public extension View {
         }
     }
 }
+
+#if !os(tvOS)
+extension View {
+    /// Au démarrage, la première mesure peut précéder la création de la fenêtre principale.
+    @MainActor func readWindowTop(_ value: Binding<CGFloat>) -> some View {
+        onGeometryChange(for: CGSize.self) { $0.size } action: { _ in value.wrappedValue = Screen.windowTop() }
+            .onReceive(NotificationCenter.default.publisher(for: UIWindow.didBecomeKeyNotification)) { _ in
+                value.wrappedValue = Screen.windowTop()
+            }
+    }
+
+    /// Le titre est dessiné dans la page. Même à la racine d'une pile, ne pas afficher
+    /// de second grand titre natif. La barre du Mac garde ses boutons de fenêtre.
+    func pageTitlebar() -> some View {
+        navigationBarTitleDisplayMode(.inline)
+            .toolbar(removing: .title)
+            .keepsTitlebar()
+    }
+}
+#endif

@@ -1,5 +1,6 @@
 import Observation
 import SwiftUI
+import Synchronization
 
 // Le rangement par lettre et la réglette des longues listes, partagés par Platine et Projecteur.
 
@@ -16,23 +17,55 @@ public struct LetterSection<Item>: Identifiable {
     }
 }
 
+extension LetterSection: Sendable where Item: Sendable {}
+
 public enum Alphabet {
+    /// Filtrer un index déjà trié. La recherche ne refait ni le regroupement ni le tri.
+    public static func filtered<Item>(_ sections: [LetterSection<Item>], including matches: (Item) -> Bool) -> [LetterSection<Item>] {
+        sections.compactMap { section in
+            let items = section.items.filter(matches)
+            return items.isEmpty ? nil : LetterSection(letter: section.letter, items: items)
+        }
+    }
+
+    @concurrent public static func index<Item: Sendable>(_ items: [Item],
+                                                         name: @Sendable (Item) -> String) async -> [LetterSection<Item>] {
+        guard !Task.isCancelled else { return [] }
+        return sections(items, name: name)
+    }
+
     public static let letters = (65...90).map { String(UnicodeScalar($0)) } + ["#"]
 
     /// « Élodie » va sous E ; un titre qui commence par un chiffre ou un signe, sous #.
     public static func letter(of name: String) -> String {
-        let first = name.folding(options: .diacriticInsensitive, locale: nil).uppercased().prefix(1)
-        return letters.dropLast().contains(String(first)) ? String(first) : "#"
+        guard let first = name.first else { return "#" }
+        if first.isASCII, let ascii = first.asciiValue {
+            if ascii >= 65 && ascii <= 90 { return letters[Int(ascii - 65)] }
+            if ascii >= 97 && ascii <= 122 { return letters[Int(ascii - 97)] }
+            return "#"
+        }
+        let folded = String(first).folding(options: [.diacriticInsensitive, .caseInsensitive], locale: nil)
+        if let scalar = folded.unicodeScalars.first {
+            let value = scalar.value
+            if value >= 65 && value <= 90 { return letters[Int(value - 65)] }
+            if value >= 97 && value <= 122 { return letters[Int(value - 97)] }
+        }
+        return "#"
     }
 
     // ponytail: on charge et on trie tout côté app, le serveur ne dit pas où commence une lettre ;
     // à revoir au-delà de quelques dizaines de milliers de plages.
     public static func sections<Item>(_ items: [Item], name: (Item) -> String) -> [LetterSection<Item>] {
-        let groups = Dictionary(grouping: items) { letter(of: name($0)) }
+        var groups: [String: [(item: Item, key: String)]] = [:]
+        groups.reserveCapacity(27)
+        for item in items {
+            let key = name(item)
+            groups[letter(of: key), default: []].append((item, key))
+        }
         return letters.compactMap { letter in
-            groups[letter].map { group in
-                LetterSection(letter: letter, items: group.sorted { name($0).localizedStandardCompare(name($1)) == .orderedAscending })
-            }
+            guard var group = groups[letter] else { return nil }
+            group.sort { $0.key.localizedStandardCompare($1.key) == .orderedAscending }
+            return LetterSection(letter: letter, items: group.map(\.item))
         }
     }
 }
@@ -42,13 +75,25 @@ public enum Alphabet {
 public final class LetterTracker {
     public private(set) var current: String?
     @ObservationIgnored private var visible: [String: Set<String>] = [:]
+    @ObservationIgnored nonisolated private let topBits = Atomic<UInt64>(0)
     /// Où finit ce qui cache le haut de la liste (la barre de titre), à l'écran.
-    @ObservationIgnored public var top: CGFloat = 0
+    public var top: CGFloat {
+        get { CGFloat(Double(bitPattern: topBits.load(ordering: .relaxed))) }
+        set { topBits.store(Double(newValue).bitPattern, ordering: .relaxed) }
+    }
 
     public init() {}
 
+    nonisolated func isBelowTop(_ maxY: CGFloat) -> Bool {
+        maxY > CGFloat(Double(bitPattern: topBits.load(ordering: .relaxed)))
+    }
+
     public func row(_ id: String, letter: String, isVisible: Bool) {
-        if isVisible { visible[letter, default: []].insert(id) } else { visible[letter]?.remove(id) }
+        if isVisible {
+            guard visible[letter, default: []].insert(id).inserted else { return }
+        } else {
+            guard visible[letter]?.remove(id) != nil else { return }
+        }
         if let top = Alphabet.letters.first(where: { visible[$0]?.isEmpty == false }), top != current { current = top }
     }
 }
@@ -56,9 +101,9 @@ public final class LetterTracker {
 public extension View {
     /// Une ligne compte tant qu'elle dépasse sous la barre de titre.
     func tracksLetter(_ letter: String, id: String, in tracker: LetterTracker) -> some View {
-        // La mesure peut tourner hors du fil principal : la comparaison, qui lit `tracker`, reste dans `action`.
-        onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).maxY } action: {
-            tracker.row(id, letter: letter, isVisible: $0 > tracker.top)
+        // Ne réveille le fil principal qu'au franchissement du bord supérieur, jamais à chaque pixel de défilement.
+        onGeometryChange(for: Bool.self) { tracker.isBelowTop($0.frame(in: .global).maxY) } action: {
+            tracker.row(id, letter: letter, isVisible: $0)
         }
         .onDisappear { tracker.row(id, letter: letter, isVisible: false) }
     }
@@ -87,6 +132,7 @@ public struct AlphabetRail: View {
     @State private var scrubbed: String?
 
     public var body: some View {
+        let availableSet = Set(available)
         GeometryReader { geometry in
             let height = min(16, geometry.size.height / CGFloat(Alphabet.letters.count))
             VStack(spacing: 0) {
@@ -94,7 +140,7 @@ public struct AlphabetRail: View {
                     let isCurrent = letter == tracker.current
                     Text(letter)
                         .font(.system(size: min(11, height * 0.75), weight: isCurrent ? .heavy : .semibold))
-                        .foregroundStyle(isCurrent ? Color.brand : .white.opacity(available.contains(letter) ? 0.55 : 0.18))
+                        .foregroundStyle(isCurrent ? Color.brand : .white.opacity(availableSet.contains(letter) ? 0.55 : 0.18))
                         .scaleEffect(isCurrent ? 1.3 : 1)
                         .frame(width: 20, height: height)
                 }

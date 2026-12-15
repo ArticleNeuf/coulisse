@@ -62,6 +62,20 @@ public struct SidebarFooter<ID: Hashable, Avatar: View>: View {
     let select: (ID) -> Void
     let avatar: Avatar
 
+    /// Les entrées communes aux bibliothèques. Les identifiants sont ceux de la navigation de l'app.
+    public init(following: ID, requests: ID, downloads: ID, admin: ID? = nil, unseen: Int = 0,
+                account: String, accountID: ID, selected: ID?, style: SidebarFooterStyle = .list,
+                select: @escaping (ID) -> Void, @ViewBuilder avatar: () -> Avatar) {
+        var items: [Item] = [
+            Item(unseen > 0 ? "Suivis · \(unseen)" : "Suivis", systemImage: "heart", id: following),
+            Item("Demandes", systemImage: "tray.and.arrow.down", id: requests),
+            Item("Téléchargements", systemImage: "arrow.down.circle", id: downloads)
+        ]
+        if let admin { items.append(Item("Admin", systemImage: "shield", id: admin)) }
+        self.init(items, account: account, accountID: accountID, selected: selected, style: style,
+                  select: select, avatar: avatar)
+    }
+
     public init(_ items: [Item], account: String, accountID: ID, selected: ID?, style: SidebarFooterStyle = .list,
                 select: @escaping (ID) -> Void, @ViewBuilder avatar: () -> Avatar) {
         self.items = items
@@ -87,7 +101,7 @@ public struct SidebarFooter<ID: Hashable, Avatar: View>: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .modifier(FooterRow(style: style, selected: selected == item.id))
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(.plain).pointer()
             }
             Divider().padding(.vertical, 6).padding(.horizontal, style == .tabView ? 16 : 0)
             // Le compte s'ouvre en grand dans la page, pas dans une feuille.
@@ -99,7 +113,7 @@ public struct SidebarFooter<ID: Hashable, Avatar: View>: View {
                 }
                 .modifier(FooterRow(style: style, selected: selected == accountID))
             }
-            .buttonStyle(.plain)
+            .buttonStyle(.plain).pointer()
         }
         .padding(.horizontal, style == .list ? 10 : 0)
         .padding(.bottom, style == .list ? 10 : 0)

@@ -109,7 +109,7 @@ private struct PointerCursor: ViewModifier {
                 guard hovering, forbidden != false else { return }
                 while !Task.isCancelled {
                     Cursor.set(cursor)
-                    try? await Task.sleep(for: .milliseconds(100))
+                    try? await Task.sleep(for: .milliseconds(150))
                 }
                 Cursor.set("arrowCursor")
             }
@@ -118,12 +118,24 @@ private struct PointerCursor: ViewModifier {
 
 /// Le curseur d'AppKit, que Catalyst n'expose pas : par son nom public (`pointingHandCursor`…).
 // ponytail: pas de curseur « occupé » public sur macOS (celui de Safari est privé) ; la flèche en attendant.
+@MainActor
 public enum Cursor {
+    private static let cursorClass = NSClassFromString("NSCursor") as? NSObject.Type
+    private static let setSelector = NSSelectorFromString("set")
+    private static var cached: [String: NSObject] = [:]
+
     public static func set(_ name: String) {
-        guard let type = NSClassFromString("NSCursor") as? NSObject.Type,
-              let cursor = type.perform(NSSelectorFromString(name))?.takeUnretainedValue() as? NSObject
-        else { return }
-        _ = cursor.perform(NSSelectorFromString("set"))
+        let cursor: NSObject
+        if let existing = cached[name] {
+            cursor = existing
+        } else {
+            guard let type = cursorClass,
+                  let resolved = type.perform(NSSelectorFromString(name))?.takeUnretainedValue() as? NSObject
+            else { return }
+            cached[name] = resolved
+            cursor = resolved
+        }
+        _ = cursor.perform(setSelector)
     }
 }
 #endif

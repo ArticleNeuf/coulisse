@@ -16,6 +16,12 @@ extension View {
     }
 }
 
+enum CollectionHeaderState {
+    static func compact(afterScrollingTo y: CGFloat, wasCompact: Bool) -> Bool {
+        y > (wasCompact ? 10 : 40)
+    }
+}
+
 private struct CollectionHeader<Trailing: View, Below: View>: ViewModifier {
     let title: String
     @Binding var query: String
@@ -33,7 +39,7 @@ private struct CollectionHeader<Trailing: View, Below: View>: ViewModifier {
         content
             // Le titre est dans l'en-tête de la page ; la barre ne garde que le retour.
             .navigationTitle(title)
-            .toolbar(removing: .title)
+            .pageTitlebar()
             // La place de l'en-tête déplié, réservée par une copie invisible : fixe, elle ne fait pas
             // sauter la grille quand l'en-tête se replie, et n'a pas à être mesurée (la mesure arrivait
             // après le premier affichage, et la grille sautait à l'arrivée sur la page).
@@ -46,23 +52,41 @@ private struct CollectionHeader<Trailing: View, Below: View>: ViewModifier {
             // défilement, en bande par-dessus l'en-tête.
             .toolbarBackgroundVisibility(.hidden, for: .navigationBar)
             .scrollEdgeEffectHidden(true, for: .top)
-            // Replié passé 40 pt, déplié sous 10 pt : entre les deux, le rebond du haut ne le fait pas clignoter.
-            .onScrollGeometryChange(for: CGFloat.self) { $0.contentOffset.y + $0.contentInsets.top } action: { _, y in
-                let past = compact ? y > 10 : y > 40
+            // Replié passé 40 pt, déplié sous 10 pt : ne réveille le fil principal qu'au franchissement du seuil.
+            .onScrollGeometryChange(for: Bool.self) { [wasCompact = compact] geometry in
+                CollectionHeaderState.compact(afterScrollingTo: geometry.contentOffset.y + geometry.contentInsets.top,
+                                              wasCompact: wasCompact)
+            } action: { _, past in
                 if past != compact { withAnimation(.snappy(duration: 0.25)) { compact = past } }
             }
-            .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { _ in windowTop = Screen.windowTop() }
+            .readWindowTop($windowTop)
+    }
+
+    private func heading(_ compact: Bool) -> some View {
+        Text(title).font(compact ? .headline : .largeTitle.bold())
+            .lineLimit(1).minimumScaleFactor(0.7)
+            .accessibilityAddTraits(.isHeader)
+    }
+
+    private func controls(_ compact: Bool) -> some View {
+        GlassEffectContainer { HStack(spacing: 8) { trailing() } }
+            .scaleEffect(compact ? 0.85 : 1, anchor: .trailing)
     }
 
     private func header(compact: Bool) -> some View {
         VStack(alignment: .leading, spacing: 14) {
-            HStack(spacing: 10) {
-                Text(title).font(compact ? .headline : .largeTitle.bold())
-                    .lineLimit(1).minimumScaleFactor(0.7)
-                    .accessibilityAddTraits(.isHeader)
-                Spacer(minLength: 0)
-                GlassEffectContainer { HStack(spacing: 8) { trailing() } }
-                    .scaleEffect(compact ? 0.85 : 1, anchor: .trailing)
+            // Une fenêtre étroite ou un grand texte peut repousser les commandes à la ligne.
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 10) {
+                    heading(compact)
+                    Spacer(minLength: 0)
+                    controls(compact)
+                }
+                VStack(alignment: .leading, spacing: 8) {
+                    heading(compact)
+                    controls(compact)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
             }
             if !compact {
                 Group {
@@ -73,7 +97,7 @@ private struct CollectionHeader<Trailing: View, Below: View>: ViewModifier {
             }
         }
         .padding(.leading, margin)
-        .padding(.trailing, 20)
+        .padding(.trailing, margin)
         .padding(.top, Screen.isWide ? windowTop + (compact ? 0 : 4) : 4)
         .padding(.bottom, compact ? 8 : 14)
         .background {
@@ -96,11 +120,11 @@ public struct SortLabel: View {
 
     public var body: some View {
         HStack(spacing: 6) {
-            Text(title)
+            Text(title).lineLimit(1).minimumScaleFactor(0.7)
             Image(systemName: ascending ? "arrow.up" : "arrow.down").font(.caption.weight(.bold))
         }
         .font(.subheadline.weight(.semibold)).foregroundStyle(.white)
-        .padding(.horizontal, 16).frame(height: 40)
+        .padding(.horizontal, 16).frame(minHeight: 40)
         .clickableGlass(in: .capsule)
     }
 }
@@ -114,7 +138,94 @@ public struct GlassCircleIcon: View {
         Image(systemName: symbol).font(.body.weight(.medium)).foregroundStyle(.white)
             .frame(width: 40, height: 40)
             .clickableGlass(in: .circle)
-            .pointer()
+    }
+}
+
+/// Le bouton décrit la présentation à laquelle il donne accès.
+public struct CollectionModeButton: View {
+    public enum Base { case grid, list }
+
+    @Binding private var selected: Bool
+    private let sections: Base?
+
+    public init(asList: Binding<Bool>) {
+        _selected = asList
+        sections = nil
+    }
+
+    public init(sectioned: Binding<Bool>, base: Base) {
+        _selected = sectioned
+        sections = base
+    }
+
+    private var symbol: String {
+        switch sections {
+        case nil: selected ? "square.grid.3x3" : "list.bullet"
+        case .grid: selected ? "square.grid.3x3" : "rectangle.grid.1x2"
+        case .list: selected ? "list.bullet" : "list.bullet.indent"
+        }
+    }
+
+    public var body: some View {
+        Button { selected.toggle() } label: { GlassCircleIcon(symbol) }
+            .buttonStyle(.plain)
+            .accessibilityLabel(sections == nil ? (selected ? "Grille" : "Liste")
+                                    : (selected ? "Sans sections" : "Avec sections"))
+    }
+}
+
+#endif
+
+public struct FilterBarDivider: View {
+    public init() {}
+
+    public var body: some View {
+        Divider().frame(height: 22).padding(.horizontal, 4).accessibilityHidden(true)
+    }
+}
+
+/// Les premiers filtres peuvent rester fixes tant qu'il reste de la place pour le défilement.
+public struct FilterBar<Fixed: View, Scrolling: View>: View {
+    private let fixed: Fixed
+    private let scrolling: Scrolling
+
+    public init(@ViewBuilder _ scrolling: () -> Scrolling) where Fixed == EmptyView {
+        fixed = EmptyView()
+        self.scrolling = scrolling()
+    }
+
+    public init(@ViewBuilder _ fixed: () -> Fixed, @ViewBuilder scrolling: () -> Scrolling) {
+        self.fixed = fixed()
+        self.scrolling = scrolling()
+    }
+
+    public var body: some View {
+        if Fixed.self == EmptyView.self {
+            strip { scrolling }
+        } else {
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 8) {
+                    fixed
+                    FilterBarDivider()
+                    strip { scrolling }.frame(minWidth: 100, idealWidth: 100)
+                }
+                strip {
+                    fixed
+                    FilterBarDivider()
+                    scrolling
+                }
+            }
+        }
+    }
+
+    private func strip(@ViewBuilder _ content: () -> some View) -> some View {
+        ScrollView(.horizontal) {
+            HStack(spacing: 8) { content() }
+        }
+        .scrollIndicators(.never)
+        #if os(tvOS)
+        .scrollClipDisabled()
+        #endif
     }
 }
 
@@ -134,6 +245,19 @@ public struct FilterChip: View {
     }
 
     public var body: some View {
+        #if os(tvOS)
+        Button(action: action) {
+            Text(name)
+                .font(.subheadline.weight(.medium))
+                .padding(.horizontal, 14)
+                .padding(.vertical, 8)
+                .foregroundStyle(selected ? Color.base100 : .primary)
+                .background { if selected { Capsule().fill(Color.brand) } }
+                .glassEffect(selected ? .identity : .regular, in: .capsule)
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(selected ? .isSelected : [])
+        #else
         Button { withAnimation(.snappy(duration: 0.2)) { action() } } label: {
             HStack(spacing: 6) {
                 if let dot { Circle().fill(dot).frame(width: 7, height: 7) }
@@ -141,14 +265,33 @@ public struct FilterChip: View {
             }
             .font(.subheadline.weight(.semibold))
             .foregroundStyle(selected ? Color.black : .white)
-            .padding(.horizontal, 14).frame(height: 34)
+            .padding(.horizontal, 14).frame(minHeight: 34)
             .background(selected ? Color.white : Color.white.opacity(0.12), in: .capsule)
         }
         .buttonStyle(.plain).pointer()
         .accessibilityAddTraits(selected ? .isSelected : [])
+        #endif
     }
 }
-#endif
+
+/// Une sélection unique dans une rangée de filtres.
+public struct FilterChips: View {
+    private let options: [(value: String, label: String)]
+    @Binding private var selection: String
+
+    public init(options: [(value: String, label: String)], selection: Binding<String>) {
+        self.options = options
+        _selection = selection
+    }
+
+    public var body: some View {
+        FilterBar {
+            ForEach(options, id: \.value) { option in
+                FilterChip(option.label, selected: option.value == selection) { selection = option.value }
+            }
+        }
+    }
+}
 
 /// Un bouton en verre, son icône et son texte ; une flèche quand il ouvre un menu.
 public struct GlassPill: View {
@@ -173,7 +316,7 @@ public struct GlassPill: View {
         .font(.callout.weight(.semibold))
         #else
         .font(.subheadline.weight(.semibold)).foregroundStyle(.white)
-        .padding(.horizontal, 16).frame(height: 40)
+        .padding(.horizontal, 16).frame(minHeight: 40)
         .clickableGlass(in: .capsule)
         .contentShape(.capsule)
         #endif
@@ -184,9 +327,9 @@ extension View {
     /// Le bouton d'une `GlassPill` : nu (la pilule est déjà en verre), sauf sur Apple TV où il faut le focus.
     @ViewBuilder public func pillButton() -> some View {
         #if os(tvOS)
-        buttonStyle(.glass).pointer()
+        buttonStyle(.glass)
         #else
-        buttonStyle(.plain).pointer()
+        buttonStyle(.plain)
         #endif
     }
 }
@@ -233,7 +376,12 @@ public struct SortMenu<ID: Hashable>: View {
                 }
             }
         } label: { SortLabel(title: current?.title ?? "", ascending: ascending) }
-        .menuStyle(.button).buttonStyle(.plain).pointer()
+        .menuStyle(.button).buttonStyle(.plain)
+        #if targetEnvironment(macCatalyst)
+        // Sans taille intrinsèque Catalyst étire le menu en barre grise.
+        .fixedSize()
+        #endif
+        .accessibilityValue(ascending ? "Ordre croissant" : "Ordre décroissant")
         .accessibilityLabel("Trier par \(current?.title ?? "")")
     }
 }
@@ -259,5 +407,31 @@ public struct SettingsCard<Content: View>: View {
                 .background(Color.white.opacity(0.06), in: .rect(cornerRadius: 16))
             if let footer { Text(footer).font(.footnote).foregroundStyle(.secondary).padding(.horizontal, 4) }
         }
+    }
+}
+
+public extension View {
+    /// Le menu est accessible au clic droit ou à l’appui long. Dans une liste tactile,
+    /// les mêmes commandes sont aussi proposées au balayage.
+    @ViewBuilder func rowActions<Actions: View>(inList: Bool = true, @ViewBuilder _ actions: () -> Actions) -> some View {
+        let buttons = actions()
+        #if os(tvOS) || targetEnvironment(macCatalyst)
+        contextMenu { buttons }
+        #else
+        if inList {
+            contextMenu { buttons }.swipeActions { buttons }
+        } else {
+            contextMenu { buttons }
+        }
+        #endif
+    }
+
+    /// Sur Mac, un Menu sans style de bouton occupe toute la largeur de la ligne.
+    @ViewBuilder func compactMenu() -> some View {
+        #if os(tvOS)
+        self
+        #else
+        menuStyle(.button).buttonStyle(.plain).fixedSize().pointer()
+        #endif
     }
 }

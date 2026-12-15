@@ -2,6 +2,16 @@
 import SwiftUI
 import UIKit
 
+/// La présentation réellement installée reste liée à la cellule, même hors écran.
+final class TVGridHostingCell: UICollectionViewCell {
+    var presentation: AnyHashable?
+
+    override func prepareForReuse() {
+        super.prepareForReuse()
+        presentation = nil
+    }
+}
+
 /// La hauteur de la bande au-dessus d'une `TVGrid`, où flotte son bouton : à retrancher en haut
 /// quand la grille n'en a pas.
 public enum TVGridStrip { public static let height: CGFloat = 76 }
@@ -38,11 +48,13 @@ public struct TVGrid<Element: Identifiable, Cell: View>: UIViewRepresentable {
     /// La dernière case est demandée : la page suivante d'une liste paginée.
     let reachedEnd: (() -> Void)?
     let select: (Element) -> Void
+    let presentation: (Element) -> AnyHashable
     /// La vignette, et si sa case a le focus.
     let cell: (Element, Bool) -> Cell
 
     public init(sections: [(title: String?, items: [Element])], itemSize: CGSize, spacing: CGFloat = 40, margin: CGFloat = 80,
                 titleSize: CGFloat = 34, toggle: Toggle? = nil, prefetch: @escaping ([Element]) -> Void = { _ in },
+                presentation: @escaping (Element) -> AnyHashable = { AnyHashable($0.id) },
                 reachedEnd: (() -> Void)? = nil, select: @escaping (Element) -> Void,
                 @ViewBuilder cell: @escaping (Element, Bool) -> Cell) {
         self.sections = sections
@@ -54,6 +66,7 @@ public struct TVGrid<Element: Identifiable, Cell: View>: UIViewRepresentable {
         self.prefetch = prefetch
         self.reachedEnd = reachedEnd
         self.select = select
+        self.presentation = presentation
         self.cell = cell
     }
 
@@ -70,6 +83,7 @@ public struct TVGrid<Element: Identifiable, Cell: View>: UIViewRepresentable {
     }
 
     public func updateUIView(_ host: Host, context: Context) {
+        let previous = context.coordinator.view
         context.coordinator.view = self
         host.layout.itemSize = itemSize
         host.layout.minimumInteritemSpacing = spacing
@@ -77,12 +91,26 @@ public struct TVGrid<Element: Identifiable, Cell: View>: UIViewRepresentable {
         host.layout.sectionInset = UIEdgeInsets(top: 0, left: margin, bottom: spacing, right: margin)
         host.layout.headerReferenceSize = sections.first?.title == nil ? .zero : CGSize(width: 0, height: titleSize * 2)
         host.show(toggle, margin: margin)
-        // Seulement si le contenu a changé : recharger à chaque mise à jour de la page réinitialisait
-        // le focus en boucle (une liste paginée qui charge, l'app ne répondait plus à Menu).
-        let shape = sections.map { section in [AnyHashable(section.title)] + section.items.map { AnyHashable($0.id) } }
-        if shape != context.coordinator.shape {
-            context.coordinator.shape = shape
+        // Seulement si le contenu a changé : comparaison directe sans allouer un tableau d'AnyHashable.
+        let sameShape: Bool = {
+            guard let previous, previous.sections.count == sections.count else { return false }
+            for (oldSection, newSection) in zip(previous.sections, sections) {
+                if oldSection.title != newSection.title || oldSection.items.count != newSection.items.count { return false }
+                for (oldItem, newItem) in zip(oldSection.items, newSection.items) where oldItem.id != newItem.id {
+                    return false
+                }
+            }
+            return true
+        }()
+        if !sameShape {
+            context.coordinator.requestedEnd = false
             host.grid.reloadData()
+        } else {
+            // Le titre ou la progression peut changer sans déplacer la cellule qui porte le focus.
+            for path in host.grid.indexPathsForVisibleItems {
+                guard let cell = host.grid.cellForItem(at: path) as? TVGridHostingCell else { continue }
+                if context.coordinator.needsUpdate(cell, at: path) { cell.setNeedsUpdateConfiguration() }
+            }
         }
     }
 
@@ -100,7 +128,7 @@ public struct TVGrid<Element: Identifiable, Cell: View>: UIViewRepresentable {
             super.init(frame: .zero)
             grid.backgroundColor = .clear
             grid.clipsToBounds = false
-            grid.register(UICollectionViewCell.self, forCellWithReuseIdentifier: "cell")
+            grid.register(TVGridHostingCell.self, forCellWithReuseIdentifier: "cell")
             grid.register(Header.self, forSupplementaryViewOfKind: UICollectionView.elementKindSectionHeader, withReuseIdentifier: "header")
             for view in [grid, button] as [UIView] {
                 view.translatesAutoresizingMaskIntoConstraints = false
@@ -146,9 +174,13 @@ public struct TVGrid<Element: Identifiable, Cell: View>: UIViewRepresentable {
 
     public final class Coordinator: NSObject, UICollectionViewDataSource, UICollectionViewDelegate, UICollectionViewDataSourcePrefetching {
         var view: TVGrid?
-        var shape: [[AnyHashable]] = []
+        var requestedEnd = false
 
-        private func element(_ path: IndexPath) -> Element? { view?.sections[path.section].items[path.item] }
+        private func element(_ path: IndexPath) -> Element? {
+            guard let view, view.sections.indices.contains(path.section),
+                  view.sections[path.section].items.indices.contains(path.item) else { return nil }
+            return view.sections[path.section].items[path.item]
+        }
 
         public func numberOfSections(in collection: UICollectionView) -> Int { view?.sections.count ?? 0 }
 
@@ -156,13 +188,23 @@ public struct TVGrid<Element: Identifiable, Cell: View>: UIViewRepresentable {
             view?.sections[section].items.count ?? 0
         }
 
+        func needsUpdate(_ cell: TVGridHostingCell, at path: IndexPath) -> Bool {
+            guard let view, let item = element(path) else { return false }
+            return cell.presentation != view.presentation(item)
+        }
+
+        private func configure(_ cell: TVGridHostingCell, at path: IndexPath, focused: Bool) {
+            guard let view, let item = element(path) else { return }
+            let make = view.cell
+            cell.presentation = view.presentation(item)
+            cell.contentConfiguration = UIHostingConfiguration { make(item, focused) }.margins(.all, 0)
+        }
+
         public func collectionView(_ collection: UICollectionView, cellForItemAt path: IndexPath) -> UICollectionViewCell {
             let cell = collection.dequeueReusableCell(withReuseIdentifier: "cell", for: path)
-            guard let view, let element = element(path) else { return cell }
-            let make = view.cell
-            // La vignette suit l'état de focus de la case.
-            cell.configurationUpdateHandler = { cell, state in
-                cell.contentConfiguration = UIHostingConfiguration { make(element, state.isFocused) }.margins(.all, 0)
+            cell.configurationUpdateHandler = { [weak self] cell, state in
+                guard let cell = cell as? TVGridHostingCell else { return }
+                self?.configure(cell, at: path, focused: state.isFocused)
             }
             return cell
         }
@@ -170,8 +212,14 @@ public struct TVGrid<Element: Identifiable, Cell: View>: UIViewRepresentable {
         /// La dernière case vraiment à l'écran, pas seulement préparée d'avance : sinon chaque page
         /// chargée en redemandait une autre, sans fin.
         public func collectionView(_ collection: UICollectionView, willDisplay cell: UICollectionViewCell, forItemAt path: IndexPath) {
-            guard let view, path.section == view.sections.count - 1,
+            // UIKit peut préparer une cellule avant une mise à jour des données. Reprendre la
+            // dernière valeur avant la première image sans recharger la grille.
+            if let cell = cell as? TVGridHostingCell, needsUpdate(cell, at: path) {
+                configure(cell, at: path, focused: cell.isFocused)
+            }
+            guard !requestedEnd, let view, path.section == view.sections.count - 1,
                   path.item == view.sections[path.section].items.count - 1 else { return }
+            requestedEnd = true
             view.reachedEnd?()
         }
 
@@ -211,6 +259,51 @@ public struct TVGrid<Element: Identifiable, Cell: View>: UIViewRepresentable {
         }
 
         required init?(coder: NSCoder) { fatalError() }
+    }
+}
+
+/// Les cinq grilles gagnent 20 points à gauche. Une liste conserve son propre retrait.
+public struct TVFilterPage<Filters: View, Content: View>: View {
+    public enum Layout { case grid, list }
+    private let layout: Layout
+    private let filters: Filters
+    private let content: Content
+
+    public init(layout: Layout = .grid, @ViewBuilder filters: () -> Filters,
+                @ViewBuilder content: () -> Content) {
+        self.layout = layout
+        self.filters = filters()
+        self.content = content()
+    }
+
+    public var body: some View {
+        HStack(alignment: .top, spacing: 0) {
+            List { filters }.filterList()
+            content.padding(.leading, layout == .grid ? -20 : 0)
+        }
+    }
+}
+
+/// Un filtre de la barre : son icône, son nom, une coche quand il est choisi.
+public struct TVFilter: View {
+    let title: String
+    let symbol: String
+    let on: Bool
+    let action: () -> Void
+
+    public init(_ title: String, _ symbol: String, on: Bool, action: @escaping () -> Void) {
+        self.title = title
+        self.symbol = symbol
+        self.on = on
+        self.action = action
+    }
+
+    public var body: some View {
+        Button(action: action) {
+            FilterRow(title: title, symbol: symbol) {
+                if on { Image(systemName: "checkmark").font(.caption).foregroundStyle(.secondary) }
+            }
+        }
     }
 }
 

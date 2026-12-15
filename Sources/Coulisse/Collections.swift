@@ -58,9 +58,7 @@ public struct Rail<Header: View, Content: View, Accessory: View>: View {
                 LazyHStack(alignment: .top, spacing: spacing) { content }
                     .padding(.horizontal, margin)
             }
-            // `.hidden` laisse la barre à l'écran sur Mac avec une souris : `.never` l'enlève partout.
-            .scrollIndicators(.never)
-            .scrollClipDisabled()
+            .railScroll()
         }
     }
 }
@@ -85,6 +83,12 @@ public struct LetterGrid<Item: Identifiable, Cell: View>: View where Item.ID: Cu
     let cell: (Item) -> Cell
     @State private var tracker = LetterTracker()
 
+    public init(_ sections: [LetterSection<Item>], layout: MediaGridLayout, titleSize: CGFloat = 20,
+                @ViewBuilder cell: @escaping (Item) -> Cell) {
+        self.init(sections, columns: layout.columns, spacing: layout.rowSpacing,
+                  margin: layout.margin, titleSize: titleSize, cell: cell)
+    }
+
     public init(_ sections: [LetterSection<Item>], columns: [GridItem], spacing: CGFloat = 20, margin: CGFloat = 16,
                 titleSize: CGFloat = 20, @ViewBuilder cell: @escaping (Item) -> Cell) {
         self.sections = sections
@@ -98,7 +102,7 @@ public struct LetterGrid<Item: Identifiable, Cell: View>: View where Item.ID: Cu
     public var body: some View {
         ScrollViewReader { proxy in
             ScrollView {
-                LazyVGrid(columns: columns, spacing: spacing) {
+                LazyVGrid(columns: columns, alignment: .leading, spacing: spacing) {
                     ForEach(sections) { section in
                         Section {
                             ForEach(section.items) { item in
@@ -135,11 +139,15 @@ public struct LetterGrid<Item: Identifiable, Cell: View>: View where Item.ID: Cu
 /// Le titre d'une lettre dans une liste : sans fond ni séparateur.
 public struct ListHeading: View {
     let title: String
+    let size: CGFloat
 
-    public init(title: String) { self.title = title }
+    public init(title: String, size: CGFloat = 20) {
+        self.title = title
+        self.size = size
+    }
 
     public var body: some View {
-        Text(title).font(.display(20, relativeTo: .title3))
+        Text(title).font(.display(size, relativeTo: .title3))
             .accessibilityAddTraits(.isHeader)
             .listRowBackground(Color.clear)
             #if !os(tvOS)
@@ -175,6 +183,7 @@ public struct LetterList<Item: Identifiable, Row: View, Top: View>: View where I
                     ListHeading(title: section.letter)
                     ForEach(section.items) { item in
                         row(item)
+                            .padding(.trailing, showsRail ? 12 : 0)
                             .id(item.id.description)
                             .tracksLetter(section.letter, id: item.id.description, in: tracker)
                             .listRowBackground(Color.clear)

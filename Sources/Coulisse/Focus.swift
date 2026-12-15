@@ -1,9 +1,20 @@
-#if os(tvOS)
 import SwiftUI
 
 // Le focus de l'Apple TV sans le plateau du style `.card` : celui-ci dessine son propre fond, carré
 // ou à ses propres coins, derrière les photos rondes et les vignettes arrondies.
 
+public extension View {
+    /// Le bouton SwiftUI et la cellule de TVGrid utilisent la même animation.
+    func focusLift(focused: Bool, pressed: Bool = false) -> some View {
+        self
+            .scaleEffect(pressed ? 1.02 : focused ? 1.08 : 1)
+            .shadow(color: .black.opacity(focused ? 0.55 : 0), radius: focused ? 24 : 0, y: focused ? 16 : 0)
+            .animation(.easeOut(duration: 0.18), value: focused)
+            .animation(.easeOut(duration: 0.1), value: pressed)
+    }
+}
+
+#if os(tvOS)
 /// Une vignette, une pochette, une photo ronde : elle grandit et prend une ombre sous le focus,
 /// avec sa propre forme.
 public struct FocusLiftStyle: ButtonStyle {
@@ -20,10 +31,7 @@ public struct FocusLiftStyle: ButtonStyle {
 
         var body: some View {
             label
-                .scaleEffect(pressed ? 1.02 : focused ? 1.08 : 1)
-                .shadow(color: .black.opacity(focused ? 0.55 : 0), radius: focused ? 24 : 0, y: focused ? 16 : 0)
-                .animation(.easeOut(duration: 0.18), value: focused)
-                .animation(.easeOut(duration: 0.1), value: pressed)
+                .focusLift(focused: focused, pressed: pressed)
         }
     }
 }

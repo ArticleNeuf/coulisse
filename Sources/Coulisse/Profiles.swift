@@ -34,6 +34,7 @@ public struct ProfileBubble<Face: View>: View {
             }
         }
         .frame(width: side + 20)
+        .accessibilityAddTraits(current ? .isSelected : [])
         .animation(.easeOut(duration: 0.15), value: focused)
     }
 }
@@ -82,18 +83,26 @@ public extension ButtonStyle where Self == BubbleButtonStyle {
 /// « Qui regarde ? », « Qui écoute ? » : la question, et les médaillons des comptes au centre.
 public struct ProfilePicker<Content: View>: View {
     let title: String
+    let instructions: String?
     let content: Content
 
-    public init(_ title: String, @ViewBuilder content: () -> Content) {
+    public init(_ title: String, instructions: String? = nil, @ViewBuilder content: () -> Content) {
         self.title = title
+        self.instructions = instructions
         self.content = content()
     }
 
-    public var body: some View {
+    public var body: some View { actions { EmptyView() } }
+
+    /// Pour la sélection de plusieurs profils, placer les commandes sous les médaillons.
+    public func actions<Buttons: View>(@ViewBuilder _ buttons: () -> Buttons) -> some View {
         VStack(spacing: 60) {
-            // À la taille de la télé, même dans une app qui agrandit ses titres de l'iPhone.
-            Text(title).font(.display(46 / Font.displayScale, relativeTo: .largeTitle))
-            HStack(alignment: .top, spacing: 60) { content }
+            VStack(spacing: 12) {
+                Text(title).font(.display(46 / Font.displayScale, relativeTo: .largeTitle))
+                if let instructions { Text(instructions).foregroundStyle(.secondary) }
+            }
+            ProfileStrip(centered: true) { _ in content }
+            buttons()
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .pageBackground()
