@@ -1,95 +1,109 @@
-# Coulisse
+<h1 align="center">
+  <img src="https://raw.githubusercontent.com/ArticleNeuf/.github/main/profile/banners/coulisse.png" width="100%" alt="Coulisse">
+</h1>
 
-Kit SwiftUI de Projecteur et Platine pour iOS, iPadOS, Mac Catalyst et tvOS 26+.
-Il fournit les styles, la police Space Grotesk, les comportements par plateforme et les compositions de page.
-Chaque app choisit sa palette, charge ses données et gère ses actions, ses destinations et ses préférences.
+<p align="center">
+  <a href="https://github.com/ArticleNeuf">ArticleNeuf</a> &nbsp;·&nbsp; <strong>SwiftUI toolkit</strong>
+</p>
 
-## Développement
+**Coulisse** is the shared SwiftUI toolkit for [Projecteur](https://github.com/ArticleNeuf/projecteur)
+and [Platine](https://github.com/ArticleNeuf/platine) on iOS, iPadOS, Mac Catalyst and tvOS 26+.
+It provides page layouts, styles, the Space Grotesk typeface and platform-specific interactions.
+Each app chooses its palette, loads its data and manages actions, navigation and preferences.
 
-Placer les trois dépôts côte à côte et ouvrir `projecteur/Coulisse.xcworkspace`. Chaque projet Xcode
-utilise le paquet local `../coulisse`, y compris quand il est ouvert seul. La recompilation applique
-les modifications du kit aux deux apps. Une machine de compilation doit aussi disposer du dépôt voisin.
-Les anciennes résolutions distantes dans les projets ne déterminent plus la version du kit.
+## Development
 
-## Où modifier l’interface
+Clone all three repositories side by side and open `projecteur/Coulisse.xcworkspace`.
+Each Xcode project uses the local package at `../coulisse`, even when opened on its own.
+Rebuild both apps to pick up changes to the toolkit. Build machines need the same directory layout.
+Older remote package pins in the projects no longer determine which version of Coulisse gets built.
 
-| Dans Coulisse | Projecteur | Platine |
+## Where to make UI changes
+
+| Coulisse components | Projecteur | Platine |
 |---|---|---|
-| [rootPageHeader](Sources/Coulisse/PageHeader.swift) et [NavigationAvatar.menu](Sources/Coulisse/NavigationAvatar.swift) | Accueil, Découvrir, Bibliothèque | Accueil, Découvrir, Discothèque |
-| [ServerUnavailable](Sources/Coulisse/Refresh.swift) et [SavedProfileButton](Sources/Coulisse/LoginForm.swift) | Panne Jellyfin, changement de serveur | Panne DroppedNeedle, changement de serveur |
-| [CollectionPage, CollectionStatus, CollectionRowLayout](Sources/Coulisse/CollectionPage.swift) | Demandes, Téléchargements | Demandes, Téléchargements |
-| [collectionHeader, FilterBar, SortMenu, CollectionModeButton](Sources/Coulisse/Controls.swift) | Collections, Films, Séries | Collections, Albums, Artistes, Morceaux |
-| [MediaGrid, MediaSections, MediaRow, MediaSkeleton](Sources/Coulisse/Media.swift) | Affiches, résultats, téléchargements | Pochettes, plages, résultats |
-| [Rail, LetterGrid, LetterList](Sources/Coulisse/Collections.swift) | Rayons, bibliothèque A–Z | Rayons, albums, artistes, morceaux |
-| [SearchPage et SearchHistory](Sources/Coulisse/SearchPage.swift) | Jellyfin et Seerr | Bibliothèque et catalogue musical |
-| [LibraryCategory et FollowingPage](Sources/Coulisse/Library.swift) | Bibliothèque, Suivis | Bibliothèque, Suivis |
-| [SettingsPage, ProfileStrip, AccountRow](Sources/Coulisse/AccountSettings.swift), [LoginForm](Sources/Coulisse/LoginForm.swift), [styles](Sources/Coulisse/Settings.swift) | Comptes, connexion, administration | Comptes, connexion, réglages |
-| [ProfilePage](Sources/Coulisse/ProfilePage.swift) et [ProfilePicker](Sources/Coulisse/Profiles.swift) | Qui regarde, Regarder ensemble | Qui écoute, Écouter ensemble |
-| [NavigationAvatar](Sources/Coulisse/NavigationAvatar.swift) et [SidebarFooter](Sources/Coulisse/Sidebar.swift) | Photo du profil et groupe actif | Photo du profil et groupe actif |
-| [TVFilterPage](Sources/Coulisse/TVGrid.swift) et [focus](Sources/Coulisse/Focus.swift) | Bibliothèque, découverte et demandes | Bibliothèques sur Apple TV |
-| [MiniPlayerBar et RoutePicker](Sources/Coulisse/Playback.swift) | Vidéo, AirPlay | Audio, AirPlay |
+| [rootPageHeader](Sources/Coulisse/PageHeader.swift) and [NavigationAvatar.menu](Sources/Coulisse/NavigationAvatar.swift) | Home, Discover, Library | Home, Discover, Music Library |
+| [ServerUnavailable](Sources/Coulisse/Refresh.swift) and [SavedProfileButton](Sources/Coulisse/LoginForm.swift) | Jellyfin outages, switching servers | DroppedNeedle outages, switching servers |
+| [CollectionPage, CollectionStatus, CollectionRowLayout](Sources/Coulisse/CollectionPage.swift) | Requests, Downloads | Requests, Downloads |
+| [collectionHeader, FilterBar, SortMenu, CollectionModeButton](Sources/Coulisse/Controls.swift) | Collections, Movies, TV Shows | Collections, Albums, Artists, Tracks |
+| [MediaGrid, MediaSections, MediaRow, MediaSkeleton](Sources/Coulisse/Media.swift) | Posters, results, downloads | Cover art, tracks, results |
+| [Rail, LetterGrid, LetterList](Sources/Coulisse/Collections.swift) | Shelves, A–Z library | Shelves, albums, artists, tracks |
+| [SearchPage and SearchHistory](Sources/Coulisse/SearchPage.swift) | Jellyfin and Seerr | Library and music catalog |
+| [LibraryCategory and FollowingPage](Sources/Coulisse/Library.swift) | Library, Following | Library, Following |
+| [SettingsPage, ProfileStrip, AccountRow](Sources/Coulisse/AccountSettings.swift), [LoginForm](Sources/Coulisse/LoginForm.swift), [styles](Sources/Coulisse/Settings.swift) | Accounts, sign-in, administration | Accounts, sign-in, settings |
+| [ProfilePage](Sources/Coulisse/ProfilePage.swift) and [ProfilePicker](Sources/Coulisse/Profiles.swift) | Who’s Watching? · Watch Together | Who’s Listening? · Listen Together |
+| [NavigationAvatar](Sources/Coulisse/NavigationAvatar.swift) and [SidebarFooter](Sources/Coulisse/Sidebar.swift) | Profile photo and active group | Profile photo and active group |
+| [TVFilterPage](Sources/Coulisse/TVGrid.swift) and [focus](Sources/Coulisse/Focus.swift) | Library, discovery and requests | Apple TV libraries |
+| [MiniPlayerBar and RoutePicker](Sources/Coulisse/Playback.swift) | Video, AirPlay | Audio, AirPlay |
 
-Sur iOS, poser `rootPageHeader` sur la racine de l’onglet pour que les commandes restent dans
-la barre native pendant le chargement, le défilement et les erreurs. Réserver `underEmptyBar`
-aux titres sans commande. Depuis `ServerUnavailable`, la déconnexion revient à l’adresse du
-serveur sans attendre le réseau ni activer un autre profil.
+On iOS, apply `rootPageHeader` to the root of each tab to keep controls in the native navigation bar
+while content loads, as the user scrolls and when an error occurs. Use `underEmptyBar` for titles
+without controls. Signing out from `ServerUnavailable` returns the user to the server address screen
+without waiting for a network response or activating another profile.
 
-## Identité Échos
+## Echoes visual identity
 
-[EchoArtwork.swift](Sources/Coulisse/EchoArtwork.swift) dessine les trois triangles de Projecteur et
-les trois disques de Platine. Le même dessin sert aux icônes, au titre de connexion, aux réglages
-et au petit signe de la barre d’accueil après défilement.
+Coulisse’s three overlapping panels echo the layers of a SwiftUI interface. The
+[full-size logo](https://raw.githubusercontent.com/ArticleNeuf/.github/main/artwork/coulisse/logo.png),
+[transparent mark](https://raw.githubusercontent.com/ArticleNeuf/.github/main/artwork/coulisse/signe.png)
+and [SwiftUI drawing](https://github.com/ArticleNeuf/.github/blob/main/artwork/coulisse/SigneCoulisse.swift)
+are available in the ArticleNeuf profile repository.
 
-Les couleurs de lancement et d’accent des catalogues Xcode viennent de `EchoBrand`.
-Dans [Coulisse.swift](Sources/Coulisse/Coulisse.swift), `Palette.projecteur` et `Palette.platine`
-les associent aux fonds et aux deux autres couleurs du dégradé `Color.echoGradient`.
-Les commandes principales utilisent `Color.brandContent` sur un fond uni `Color.echoButton`,
-rose pour Projecteur et vert pastel pour Platine. Cette teinte sert aussi à `AccentColor`.
-Les indicateurs de progression conservent le dégradé du logo.
+[EchoArtwork.swift](Sources/Coulisse/EchoArtwork.swift) draws Projecteur’s three triangles and
+Platine’s three discs. The same artwork appears in the app icons, the sign-in title, Settings
+and the small logo in the Home navigation bar after scrolling.
 
-Placer [`echoLaunch`](Sources/Coulisse/EchoLaunch.swift) sur la fenêtre principale, en dehors du
-changement de profil. Le contenu se charge pendant l’animation. Si le formulaire est visible,
-`EchoLoginTitle` donne sa position pour que le nom animé rejoigne le titre. Avec « Réduire les
-animations », le contenu apparaît directement.
+`EchoBrand` defines the launch and accent colors in the Xcode asset catalogs.
+In [Coulisse.swift](Sources/Coulisse/Coulisse.swift), `Palette.projecteur` and `Palette.platine`
+pair those colors with the backgrounds and the two other colors in `Color.echoGradient`.
+Primary controls use `Color.brandContent` on a solid `Color.echoButton` background.
+The button color doubles as `AccentColor` and is pink in Projecteur and pastel green in Platine.
+Progress indicators use the logo gradient.
 
-Après une modification du dessin, exécuter ces commandes sur Mac depuis le dossier `coulisse`.
-L’export actualise les couleurs et les PNG des deux dépôts voisins pour le lancement, les trois
-variantes d’icônes, le disque par défaut de Platine et les calques et bannières Apple TV.
+Apply [`echoLaunch`](Sources/Coulisse/EchoLaunch.swift) to the main window, outside the view that
+changes when the user switches profiles. Content loads during the animation. When the sign-in form
+is visible, `EchoLoginTitle` reports its position so the animated app name settles into the title.
+With Reduce Motion enabled, the content appears immediately.
+
+After changing the artwork, run these commands on a Mac from the `coulisse` directory.
+The exporter updates colors and PNGs in both neighboring repositories, including launch assets,
+all three app icon variants, Platine’s default record and the Apple TV icon layers and banners.
 
 ```sh
 swiftc -parse-as-library Sources/Coulisse/EchoArtwork.swift Outils/ExporterEchos.swift -o /tmp/exporter-echos
 /tmp/exporter-echos
 ```
 
-## Ajouter une collection
+## Adding a collection
 
-1. Partir de [Demandes vidéo](../projecteur/Shared/Views/RequestsView.swift) ou des
-   [téléchargements audio](../platine/iOS/Views/DownloadsView.swift). Conserver le tri, la recherche
-   et le mode de présentation dans l’app. Poser les tâches sur la page qui reste en place au changement de mode.
-2. Passer des éléments identifiables et un état à `CollectionPage`. Pendant une actualisation, conserver
-   les résultats disponibles. Distinguer `.loading`, `.empty`, `.failed`, `.disconnected` et `.filtered`
-   avec remise à zéro des filtres. Les vues de chargement utilisent les mesures du contenu.
-3. Fournir les filtres, la ligne, la carte et les éventuelles actions de la barre. Réutiliser la même
-   `CollectionRowLayout` pour la vignette et l’espacement de `MediaRow`. Le kit dessine les séparateurs.
-   Activer `swipeActions` pour les listes avec balayage sur iPhone et iPad. Sur Mac, la pile défilante
-   garde les menus contextuels de l’app. Les écrans déjà défilants comme `LetterList` utilisent seulement
-   `collectionHeader`. Sur Apple TV, choisir `TVFilterPage` ou la liste native adaptée au focus.
-4. Utiliser `cardButton()` sur les boutons de carte. Il gère le pointeur sur Mac et le focus sur Apple TV.
-   Utiliser `railScroll()` pour les défilements horizontaux intégrés et `skeletonPulse()` pour les formes
-   de chargement. Les formulaires, la barre latérale et les listes éditables gardent leurs conteneurs natifs.
+1. Start with [video requests](https://github.com/ArticleNeuf/projecteur/blob/main/Shared/Views/RequestsView.swift)
+   or [audio downloads](https://github.com/ArticleNeuf/platine/blob/main/iOS/Views/DownloadsView.swift).
+   Keep sorting, search and display mode in the app. Attach tasks to the page that stays in place
+   when the display mode changes.
+2. Pass identifiable items and a status to `CollectionPage`. Keep existing results visible during
+   a refresh. Handle `.loading`, `.empty`, `.failed`, `.disconnected` and `.filtered` separately.
+   Offer a way to reset filters in the filtered state. Size loading placeholders to match the content.
+3. Supply the filters, row, card and any toolbar actions. Use the same `CollectionRowLayout` for
+   the thumbnail and `MediaRow` spacing. Coulisse draws the separators. Enable `swipeActions` on
+   iPhone and iPad lists that support swiping. On Mac, the scrolling stack keeps the app’s context
+   menus. Screens that already scroll, such as `LetterList`, only need `collectionHeader`.
+   On Apple TV, use `TVFilterPage` or a native list that supports focus navigation.
+4. Apply `cardButton()` to card buttons for pointer support on Mac and focus on Apple TV.
+   Use `railScroll()` for embedded horizontal scrolling and `skeletonPulse()` for loading placeholders.
+   Keep the native containers for forms, the sidebar and editable lists.
 
-## Vérification
+## Verification
 
-L’aperçu Xcode **Collections et états** dans `CollectionPage.swift` propose des données fixes, une recherche,
-les deux modes, le chargement, la déconnexion et les erreurs. Contrôler une fenêtre étroite et large,
-un titre long, le défilement, le retour arrière, le balayage, le clic droit et les grandes tailles de texte.
-Sur Apple TV, vérifier le passage des filtres à la grille et le retour depuis un écran vide.
+The Xcode preview in `CollectionPage.swift` includes sample data, search,
+both display modes, loading, disconnection and error states. Test narrow and wide windows, long titles,
+scrolling, back navigation, swipe actions, right-clicks and large text sizes. On Apple TV, check that
+focus moves from the filters to the grid and that you can navigate back from an empty screen.
 
-Depuis le dépôt Coulisse, lancer les tests avec la commande suivante.
+Run the toolkit tests from the Coulisse repository.
 
 ```sh
 xcodebuild -scheme Coulisse -destination 'platform=macOS,variant=Mac Catalyst' test
 ```
 
-Depuis Projecteur, `python3 outils/verifier_coulisse.py` recherche les régressions de composition les plus
-courantes dans les deux apps. Ajouter `--build` pour exécuter aussi les tests du kit et les six compilations.
+From Projecteur, run `python3 outils/verifier_coulisse.py` to check both apps for common layout
+regressions. Add `--build` to run the toolkit tests and all six app builds as well.
