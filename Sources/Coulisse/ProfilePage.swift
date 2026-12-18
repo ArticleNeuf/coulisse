@@ -52,18 +52,20 @@ public enum ProfileActivity {
 
 /// La page de choix sur Apple TV et sa carte dans les réglages sur iPhone, iPad et Mac.
 /// L'app applique la sélection au lecteur et fournit la photo de chaque compte.
-public struct ProfilePage<Profile: PlaybackProfile, Face: View>: View {
+public struct ProfilePage<Profile: PlaybackProfile, Face: View>: View where Profile.ID == String {
     private let activity: ProfileActivity
+    private let access: ProfileAccess
     private let accounts: [Profile]
     private let active: ProfileSelection<Profile>
     private let add: (() -> Void)?
     private let select: (Profile, [Profile]) -> Void
     private let face: (Profile, CGFloat) -> Face
 
-    public init(_ activity: ProfileActivity, accounts: [Profile], current: Profile?, companions: [Profile],
+    public init(_ activity: ProfileActivity, access: ProfileAccess, accounts: [Profile], current: Profile?, companions: [Profile],
                 add: (() -> Void)? = nil, select: @escaping (Profile, [Profile]) -> Void,
                 @ViewBuilder face: @escaping (Profile, CGFloat) -> Face) {
         self.activity = activity
+        self.access = access
         self.accounts = accounts
         self.active = ProfileSelection(current: current, companions: companions)
         self.add = add
@@ -72,7 +74,7 @@ public struct ProfilePage<Profile: PlaybackProfile, Face: View>: View {
     }
 
     private var canGroup: Bool {
-        accounts.contains { $0 != active.lead && active.allows($0) } && active.lead != nil
+        accounts.contains { $0 != active.lead && !access.isChild($0.id) && active.allows($0) } && active.lead != nil
     }
 
     #if os(tvOS)
@@ -142,7 +144,7 @@ public struct ProfilePage<Profile: PlaybackProfile, Face: View>: View {
                 VStack(alignment: .leading, spacing: 2) {
                     Label(activity.action, systemImage: "person.2.fill")
                     if !canGroup {
-                        Text("Ajoutez un autre compte du même serveur.").font(.caption).foregroundStyle(.secondary)
+                        Text("Ajoute un autre profil adulte du même serveur.").font(.caption).foregroundStyle(.secondary)
                     } else if editing && active.companions.isEmpty {
                         Text("Sélectionnez au moins un autre profil.").font(.caption).foregroundStyle(.secondary)
                     }
@@ -171,8 +173,9 @@ public struct ProfilePage<Profile: PlaybackProfile, Face: View>: View {
 
     private func caption(_ profile: Profile) -> String? {
         if editing && profile == selection.lead { return "Principal" }
-        guard accounts.contains(where: { $0.server != profile.server }) else { return nil }
-        return URL(string: profile.server)?.host()
+        let host = accounts.contains { $0.server != profile.server } ? URL(string: profile.server)?.host : nil
+        let text = [host, access.caption(profile.id)].compactMap { $0 }.joined(separator: " · ")
+        return text.isEmpty ? nil : text
     }
 
     private func bubble(_ profile: Profile, side: CGFloat) -> some View {
@@ -181,7 +184,7 @@ public struct ProfilePage<Profile: PlaybackProfile, Face: View>: View {
             face(profile, side)
         }
         .overlay(alignment: .topTrailing) {
-            if editing && selection.allows(profile) {
+            if editing && !access.isChild(profile.id) && selection.allows(profile) {
                 Image(systemName: selected ? "checkmark.circle.fill" : "circle")
                     .font(.system(size: side * 0.26))
                     .symbolRenderingMode(.palette)
@@ -198,7 +201,7 @@ public struct ProfilePage<Profile: PlaybackProfile, Face: View>: View {
 
     private func bubbles(side: CGFloat) -> some View {
         ForEach(accounts) { profile in
-            let incompatible = editing && !selection.allows(profile)
+            let incompatible = editing && (access.isChild(profile.id) || !selection.allows(profile))
             #if os(tvOS)
             Button { pick(profile) } label: { bubble(profile, side: side) }
                 .buttonStyle(.bubble)

@@ -91,7 +91,10 @@ public struct SavedProfileButton<Profile: PlaybackProfile>: View {
     }
 
     public var body: some View {
-        Button("Utiliser un compte enregistré") { choosing = true }
+        Button("Utiliser un compte enregistré") {
+            if profiles.count == 1, let only = profiles.first { select(only) }
+            else { choosing = true }
+        }
             .pointer()
             .confirmationDialog("Comptes enregistrés", isPresented: $choosing) {
                 ForEach(profiles) { profile in
