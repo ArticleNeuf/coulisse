@@ -4,6 +4,7 @@
 
 <p align="center">
   <a href="https://github.com/ArticleNeuf">ArticleNeuf</a> &nbsp;·&nbsp; <strong>SwiftUI toolkit</strong>
+  <br><sub><a href="https://github.com/ArticleNeuf/.github#readme">Manifeste</a> &nbsp;·&nbsp; <a href="LICENSE">AGPL v3</a></sub>
 </p>
 
 **Coulisse** is the shared SwiftUI toolkit for [Projecteur](https://github.com/ArticleNeuf/projecteur)
@@ -107,3 +108,10 @@ xcodebuild -scheme Coulisse -destination 'platform=macOS,variant=Mac Catalyst' t
 
 From Projecteur, run `python3 outils/verifier_coulisse.py` to check both apps for common layout
 regressions. Add `--build` to run the toolkit tests and all six app builds as well.
+
+## License and credits
+
+Coulisse is licensed under the [GNU Affero General Public License, version 3 only](LICENSE) (`AGPL-3.0-only`).
+
+The bundled Space Grotesk typeface is distributed under the
+[SIL Open Font License 1.1](Sources/Coulisse/Resources/SpaceGrotesk-OFL.txt).
