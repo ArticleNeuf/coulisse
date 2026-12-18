@@ -15,6 +15,8 @@ Les anciennes résolutions distantes dans les projets ne déterminent plus la ve
 
 | Dans Coulisse | Projecteur | Platine |
 |---|---|---|
+| [rootPageHeader](Sources/Coulisse/PageHeader.swift) et [NavigationAvatar.menu](Sources/Coulisse/NavigationAvatar.swift) | Accueil, Découvrir, Bibliothèque | Accueil, Découvrir, Discothèque |
+| [ServerUnavailable](Sources/Coulisse/Refresh.swift) et [SavedProfileButton](Sources/Coulisse/LoginForm.swift) | Panne Jellyfin, changement de serveur | Panne DroppedNeedle, changement de serveur |
 | [CollectionPage, CollectionStatus, CollectionRowLayout](Sources/Coulisse/CollectionPage.swift) | Demandes, Téléchargements | Demandes, Téléchargements |
 | [collectionHeader, FilterBar, SortMenu, CollectionModeButton](Sources/Coulisse/Controls.swift) | Collections, Films, Séries | Collections, Albums, Artistes, Morceaux |
 | [MediaGrid, MediaSections, MediaRow, MediaSkeleton](Sources/Coulisse/Media.swift) | Affiches, résultats, téléchargements | Pochettes, plages, résultats |
@@ -22,9 +24,15 @@ Les anciennes résolutions distantes dans les projets ne déterminent plus la ve
 | [SearchPage et SearchHistory](Sources/Coulisse/SearchPage.swift) | Jellyfin et Seerr | Bibliothèque et catalogue musical |
 | [LibraryCategory et FollowingPage](Sources/Coulisse/Library.swift) | Bibliothèque, Suivis | Bibliothèque, Suivis |
 | [SettingsPage, ProfileStrip, AccountRow](Sources/Coulisse/AccountSettings.swift), [LoginForm](Sources/Coulisse/LoginForm.swift), [styles](Sources/Coulisse/Settings.swift) | Comptes, connexion, administration | Comptes, connexion, réglages |
-| [ProfilePicker](Sources/Coulisse/Profiles.swift), [SidebarFooter](Sources/Coulisse/Sidebar.swift) | Profils, sélection multiple et barre latérale | Profils et barres latérales iPad et Mac |
+| [ProfilePage](Sources/Coulisse/ProfilePage.swift) et [ProfilePicker](Sources/Coulisse/Profiles.swift) | Qui regarde, Regarder ensemble | Qui écoute, Écouter ensemble |
+| [NavigationAvatar](Sources/Coulisse/NavigationAvatar.swift) et [SidebarFooter](Sources/Coulisse/Sidebar.swift) | Photo du profil et groupe actif | Photo du profil et groupe actif |
 | [TVFilterPage](Sources/Coulisse/TVGrid.swift) et [focus](Sources/Coulisse/Focus.swift) | Bibliothèque, découverte et demandes | Bibliothèques sur Apple TV |
 | [MiniPlayerBar et RoutePicker](Sources/Coulisse/Playback.swift) | Vidéo, AirPlay | Audio, AirPlay |
+
+Sur iOS, poser `rootPageHeader` sur la racine de l’onglet pour que les commandes restent dans
+la barre native pendant le chargement, le défilement et les erreurs. Réserver `underEmptyBar`
+aux titres sans commande. Depuis `ServerUnavailable`, la déconnexion revient à l’adresse du
+serveur sans attendre le réseau ni activer un autre profil.
 
 ## Identité Échos
 

@@ -87,6 +87,52 @@ public extension SearchHistory {
     }
 }
 
+/// Sur l’accueil, le retour au formulaire reste disponible pendant une nouvelle tentative.
+public struct ServerUnavailable: View {
+    private let message: String
+    private let retry: @MainActor () async -> Void
+    private let logout: @MainActor () -> Void
+    @State private var retrying = false
+    @State private var confirming = false
+
+    public init(_ error: any Error, retry: @escaping @MainActor () async -> Void, logout: @escaping @MainActor () -> Void) {
+        message = error is URLError
+            ? "Vérifiez la connexion réseau ou déconnectez-vous pour changer l’adresse du serveur."
+            : error.localizedDescription
+        self.retry = retry
+        self.logout = logout
+    }
+
+    public var body: some View {
+        ContentUnavailableView {
+            Label("Serveur injoignable", systemImage: "wifi.exclamationmark")
+        } description: {
+            Text(message)
+        } actions: {
+            VStack(spacing: 16) {
+                Button("Réessayer", systemImage: "arrow.clockwise") { retrying = true }
+                    .clickDisabled(retrying)
+                Button("Se déconnecter", role: .destructive) { confirming = true }
+                    .tint(.red)
+                    .pointer()
+                    .confirmationDialog("Se déconnecter du serveur ?", isPresented: $confirming, titleVisibility: .visible) {
+                        Button("Se déconnecter", role: .destructive, action: logout)
+                        Button("Annuler", role: .cancel) {}
+                    } message: {
+                        Text("L’écran de connexion permettra de modifier l’adresse du serveur.")
+                    }
+            }
+            .buttonStyle(.glass)
+            .controlSize(.large)
+        }
+        .task(id: retrying) {
+            guard retrying else { return }
+            await retry()
+            retrying = false
+        }
+    }
+}
+
 public extension View {
     /// Si le contenu est encore utilisable, seul le pied de la page signale l'échec.
     @MainActor func collectionFailure(_ message: String?, hasContent: Bool,

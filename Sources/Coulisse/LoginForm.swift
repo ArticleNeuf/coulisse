@@ -79,6 +79,30 @@ public struct LoginForm<Fields: View, Footer: View>: View {
     }
 }
 
+/// Après une déconnexion hors ligne, les autres profils restent accessibles sans ressaisie.
+public struct SavedProfileButton<Profile: PlaybackProfile>: View {
+    private let profiles: [Profile]
+    private let select: (Profile) -> Void
+    @State private var choosing = false
+
+    public init(_ profiles: [Profile], select: @escaping (Profile) -> Void) {
+        self.profiles = profiles
+        self.select = select
+    }
+
+    public var body: some View {
+        Button("Utiliser un compte enregistré") { choosing = true }
+            .pointer()
+            .confirmationDialog("Comptes enregistrés", isPresented: $choosing) {
+                ForEach(profiles) { profile in
+                    let server = URL(string: profile.server)?.host() ?? profile.server
+                    Button("\(profile.profileName) · \(server)") { select(profile) }
+                }
+                Button("Annuler", role: .cancel) {}
+            }
+    }
+}
+
 /// Les champs du formulaire, terminés par le mot de passe.
 public struct LoginField<Content: View>: View {
     public enum Kind: String {

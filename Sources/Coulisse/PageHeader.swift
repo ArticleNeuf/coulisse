@@ -1,9 +1,37 @@
 import SwiftUI
 
-// L'en-tête des pages principales, dessiné dans la page plutôt que par la barre d'iOS, dont on ne
-// règle ni la hauteur ni les écarts : le grand titre et ses boutons avec de l'air au-dessus, un champ
-// de recherche à la distance voulue. En défilant, il part avec la page et le titre revient, petit,
-// au centre de la barre.
+#if !os(tvOS)
+public extension View {
+    /// À placer sur la racine de l’onglet, en dehors des états de chargement.
+    /// La barre native reçoit les gestes, y compris devant une image en plein écran.
+    func rootPageHeader<Action: View>(_ title: String, brand: EchoBrand? = nil, hero: Bool = false,
+                                      showsAction: Bool = true, @ViewBuilder action: () -> Action) -> some View {
+        let button = action()
+        return modifier(TitleAfterHeader(title: title, after: hero ? nil : 60, brand: brand, largeTitle: !hero))
+            .toolbarBackgroundVisibility(.hidden, for: .navigationBar)
+            .toolbar {
+                if showsAction {
+                    ToolbarItem(placement: .topBarTrailing) {
+                        button
+                            .labelStyle(.iconOnly)
+                            .buttonStyle(HeaderActionStyle())
+                    }
+                    .sharedBackgroundVisibility(.hidden)
+                }
+            }
+    }
+}
+
+private struct HeaderActionStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .foregroundStyle(.tint)
+            .frame(width: 44, height: 44)
+            .contentShape(.rect)
+            .glassEffect(.regular.interactive(), in: .circle)
+    }
+}
+#endif
 
 /// Le grand titre à gauche et ses boutons à droite, sur une ligne.
 public struct PageTitle<Trailing: View>: View {
@@ -122,21 +150,27 @@ private struct TitleAfterHeader: ViewModifier {
     let title: String
     let after: CGFloat?
     let brand: EchoBrand?
+    var largeTitle = false
     @State private var scrolled = false
 
     func body(content: Content) -> some View {
         content
             .navigationTitle(title)
             #if !os(tvOS)
-            .navigationBarTitleDisplayMode(.inline)
+            // Sur iPad, les onglets occupent la ligne du titre. iOS garde le grand titre dessous.
+            .toolbarTitleDisplayMode(largeTitle && Screen.isWide ? .large : (largeTitle && !scrolled ? .inlineLarge : .inline))
             .toolbar {
-                ToolbarItem(placement: .principal) {
-                    HStack(spacing: 7) {
-                        if let brand { EchoMark(brand).frame(width: 24, height: 17) }
-                        Text(title).font(.headline)
+                if !largeTitle || scrolled {
+                    ToolbarItem(placement: .principal) {
+                        HStack(spacing: 7) {
+                            if let brand { EchoMark(brand).frame(width: 24, height: 17) }
+                            Text(title).font(.headline)
+                        }
+                        .opacity(scrolled ? 1 : 0)
+                        .accessibilityHidden(!scrolled)
+                        .allowsHitTesting(false)
+                        .animation(.easeOut(duration: 0.2), value: scrolled)
                     }
-                    .opacity(scrolled ? 1 : 0)
-                    .animation(.easeOut(duration: 0.2), value: scrolled)
                 }
             }
             // Le flou sous la barre seulement une fois l'en-tête dépassé : en haut, la page reste nette.
