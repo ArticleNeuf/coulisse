@@ -33,6 +33,13 @@ private struct HeaderActionStyle: ButtonStyle {
 }
 #endif
 
+public extension View {
+    /// Marges du contenu sous le titre de la barre des onglets principaux.
+    @MainActor func rootPagePadding() -> some View {
+        padding(.top, Screen.isWide ? nil : 6).padding(.bottom)
+    }
+}
+
 /// Le grand titre à gauche et ses boutons à droite, sur une ligne.
 public struct PageTitle<Trailing: View>: View {
     let title: String
@@ -158,14 +165,25 @@ private struct TitleAfterHeader: ViewModifier {
             .navigationTitle(title)
             #if !os(tvOS)
             // Sur iPad, les onglets occupent la ligne du titre. iOS garde le grand titre dessous.
-            .toolbarTitleDisplayMode(largeTitle && Screen.isWide ? .large : (largeTitle && !scrolled ? .inlineLarge : .inline))
+            .toolbarTitleDisplayMode(largeTitle && Screen.isWide ? .large : .inline)
             .toolbar {
-                if !largeTitle || scrolled {
+                if largeTitle && !Screen.isWide && !scrolled {
+                    ToolbarItem(placement: .topBarLeading) {
+                        Text(title)
+                            .font(.display(28, relativeTo: .title))
+                            .lineLimit(1)
+                            .fixedSize(horizontal: true, vertical: false)
+                            .accessibilityAddTraits(.isHeader)
+                    }
+                    .sharedBackgroundVisibility(.hidden)
+                }
+                if !largeTitle || !Screen.isWide || scrolled {
                     ToolbarItem(placement: .principal) {
                         HStack(spacing: 7) {
                             if let brand { EchoMark(brand).frame(width: 24, height: 17) }
                             Text(title).font(.headline)
                         }
+                        .frame(width: scrolled ? nil : 0)
                         .opacity(scrolled ? 1 : 0)
                         .accessibilityHidden(!scrolled)
                         .allowsHitTesting(false)

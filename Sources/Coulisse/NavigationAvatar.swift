@@ -33,12 +33,17 @@ public struct NavigationAvatar {
         Menu {
             actions()
         } label: {
-            button(side: 38, together: together)
+            button(side: Screen.isWide ? 38 : 32, together: together)
                 .frame(width: 44, height: 44)
                 .overlay(alignment: .topTrailing) {
                     if unread {
-                        Circle().fill(Color.echoSecondary).frame(width: 9, height: 9)
-                            .offset(x: -4, y: 4).allowsHitTesting(false)
+                        // À l’intérieur du verre, avec un contour lisible sur une photo claire.
+                        Circle().fill(Color.echoSecondary)
+                            .overlay { Circle().strokeBorder(Color.base100, lineWidth: 1) }
+                            .frame(width: 10, height: 10)
+                            .padding(6)
+                            .allowsHitTesting(false)
+                            .accessibilityHidden(true)
                     }
                 }
                 .contentShape(.rect)
