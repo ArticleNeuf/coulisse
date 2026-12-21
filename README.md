@@ -2,15 +2,15 @@
   <img src="https://raw.githubusercontent.com/Isoloir/.github/main/profile/banners/coulisse.png" width="100%" alt="Coulisse">
 </h1>
 
-<p align="center">
-  <a href="https://github.com/Isoloir">Isoloir</a> &nbsp;·&nbsp; <strong>SwiftUI toolkit</strong>
-  <br><sub><a href="https://github.com/Isoloir/.github#readme">Manifeste</a> &nbsp;·&nbsp; <a href="LICENSE">AGPL v3</a></sub>
-</p>
+**Coulisse** <samp>/ku.lis/</samp> · French for *a stage wing*
 
-**Coulisse** is the shared SwiftUI toolkit for [Projecteur](https://github.com/Isoloir/projecteur)
-and [Platine](https://github.com/Isoloir/platine) on iOS, iPadOS, Mac Catalyst and tvOS 26+.
-It provides page layouts, styles, the Space Grotesk typeface and platform-specific interactions.
+Build shared interfaces for [Platine](https://github.com/Isoloir/platine) and
+[Projecteur](https://github.com/Isoloir/projecteur) on iOS, iPadOS, Mac Catalyst and tvOS 26+.
+
+Coulisse provides SwiftUI layouts, styles, the Space Grotesk typeface and platform-specific interactions.
 Each app chooses its palette, loads its data and manages actions, navigation and preferences.
+
+[Development](#development) · [Component guide](#where-to-make-ui-changes) · [Verification](#verification)
 
 ## Development
 
@@ -115,3 +115,7 @@ Coulisse is licensed under the [GNU Affero General Public License, version 3 onl
 
 The bundled Space Grotesk typeface is distributed under the
 [SIL Open Font License 1.1](Sources/Coulisse/Resources/SpaceGrotesk-OFL.txt).
+
+---
+
+[Isoloir](https://github.com/Isoloir) · SwiftUI toolkit · [Manifeste](https://github.com/Isoloir/.github#readme)
