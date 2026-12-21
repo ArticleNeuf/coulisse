@@ -1,14 +1,14 @@
 <h1 align="center">
-  <img src="https://raw.githubusercontent.com/ArticleNeuf/.github/main/profile/banners/coulisse.png" width="100%" alt="Coulisse">
+  <img src="https://raw.githubusercontent.com/Isoloir/.github/main/profile/banners/coulisse.png" width="100%" alt="Coulisse">
 </h1>
 
 <p align="center">
-  <a href="https://github.com/ArticleNeuf">ArticleNeuf</a> &nbsp;·&nbsp; <strong>SwiftUI toolkit</strong>
-  <br><sub><a href="https://github.com/ArticleNeuf/.github#readme">Manifeste</a> &nbsp;·&nbsp; <a href="LICENSE">AGPL v3</a></sub>
+  <a href="https://github.com/Isoloir">Isoloir</a> &nbsp;·&nbsp; <strong>SwiftUI toolkit</strong>
+  <br><sub><a href="https://github.com/Isoloir/.github#readme">Manifeste</a> &nbsp;·&nbsp; <a href="LICENSE">AGPL v3</a></sub>
 </p>
 
-**Coulisse** is the shared SwiftUI toolkit for [Projecteur](https://github.com/ArticleNeuf/projecteur)
-and [Platine](https://github.com/ArticleNeuf/platine) on iOS, iPadOS, Mac Catalyst and tvOS 26+.
+**Coulisse** is the shared SwiftUI toolkit for [Projecteur](https://github.com/Isoloir/projecteur)
+and [Platine](https://github.com/Isoloir/platine) on iOS, iPadOS, Mac Catalyst and tvOS 26+.
 It provides page layouts, styles, the Space Grotesk typeface and platform-specific interactions.
 Each app chooses its palette, loads its data and manages actions, navigation and preferences.
 
@@ -45,10 +45,10 @@ without waiting for a network response or activating another profile.
 ## Echoes visual identity
 
 Coulisse’s three overlapping panels echo the layers of a SwiftUI interface. The
-[full-size logo](https://raw.githubusercontent.com/ArticleNeuf/.github/main/artwork/coulisse/logo.png),
-[transparent mark](https://raw.githubusercontent.com/ArticleNeuf/.github/main/artwork/coulisse/signe.png)
-and [SwiftUI drawing](https://github.com/ArticleNeuf/.github/blob/main/artwork/coulisse/SigneCoulisse.swift)
-are available in the ArticleNeuf profile repository.
+[full-size logo](https://raw.githubusercontent.com/Isoloir/.github/main/artwork/coulisse/logo.png),
+[transparent mark](https://raw.githubusercontent.com/Isoloir/.github/main/artwork/coulisse/signe.png)
+and [SwiftUI drawing](https://github.com/Isoloir/.github/blob/main/artwork/coulisse/SigneCoulisse.swift)
+are available in the Isoloir profile repository.
 
 [EchoArtwork.swift](Sources/Coulisse/EchoArtwork.swift) draws Projecteur’s three triangles and
 Platine’s three discs. The same artwork appears in the app icons, the sign-in title, Settings
@@ -77,8 +77,8 @@ swiftc -parse-as-library Sources/Coulisse/EchoArtwork.swift Outils/ExporterEchos
 
 ## Adding a collection
 
-1. Start with [video requests](https://github.com/ArticleNeuf/projecteur/blob/main/Shared/Views/RequestsView.swift)
-   or [audio downloads](https://github.com/ArticleNeuf/platine/blob/main/iOS/Views/DownloadsView.swift).
+1. Start with [video requests](https://github.com/Isoloir/projecteur/blob/main/Shared/Views/RequestsView.swift)
+   or [audio downloads](https://github.com/Isoloir/platine/blob/main/iOS/Views/DownloadsView.swift).
    Keep sorting, search and display mode in the app. Attach tasks to the page that stays in place
    when the display mode changes.
 2. Pass identifiable items and a status to `CollectionPage`. Keep existing results visible during
