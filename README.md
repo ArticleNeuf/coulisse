@@ -1,13 +1,13 @@
 <h1 align="center">
-  <img src="https://raw.githubusercontent.com/Isoloir/.github/main/profile/banners/coulisse.png" width="100%" alt="Coulisse">
+  <img src="https://raw.githubusercontent.com/isoloir/.github/main/profile/banners/coulisse.png" width="100%" alt="coulisse">
 </h1>
 
-**Coulisse** <samp>/ku.lis/</samp> · French for *a stage wing*
+**coulisse** <samp>/ku.lis/</samp> · French for *a stage wing*
 
-Build shared interfaces for [Platine](https://github.com/Isoloir/platine) and
-[Projecteur](https://github.com/Isoloir/projecteur) on iOS, iPadOS, Mac Catalyst and tvOS 26+.
+Build shared interfaces for [platine](https://github.com/isoloir/platine) and
+[projecteur](https://github.com/isoloir/projecteur) on iOS, iPadOS, Mac Catalyst and tvOS 26+.
 
-Coulisse provides SwiftUI layouts, styles, the Space Grotesk typeface and platform-specific interactions.
+coulisse provides SwiftUI layouts, styles, the Space Grotesk typeface and platform-specific interactions.
 Each app chooses its palette, loads its data and manages actions, navigation and preferences.
 
 [Development](#development) · [Component guide](#where-to-make-ui-changes) · [Verification](#verification)
@@ -17,11 +17,11 @@ Each app chooses its palette, loads its data and manages actions, navigation and
 Clone all three repositories side by side and open `projecteur/Coulisse.xcworkspace`.
 Each Xcode project uses the local package at `../coulisse`, even when opened on its own.
 Rebuild both apps to pick up changes to the toolkit. Build machines need the same directory layout.
-Older remote package pins in the projects no longer determine which version of Coulisse gets built.
+Older remote package pins in the projects no longer determine which version of coulisse gets built.
 
 ## Where to make UI changes
 
-| Coulisse components | Projecteur | Platine |
+| coulisse components | projecteur | platine |
 |---|---|---|
 | [rootPageHeader](Sources/Coulisse/PageHeader.swift) and [NavigationAvatar.menu](Sources/Coulisse/NavigationAvatar.swift) | Home, Discover, Library | Home, Discover, Music Library |
 | [ServerUnavailable](Sources/Coulisse/Refresh.swift) and [SavedProfileButton](Sources/Coulisse/LoginForm.swift) | Jellyfin outages, switching servers | DroppedNeedle outages, switching servers |
@@ -44,21 +44,21 @@ without waiting for a network response or activating another profile.
 
 ## Echoes visual identity
 
-Coulisse’s three overlapping panels echo the layers of a SwiftUI interface. The
-[full-size logo](https://raw.githubusercontent.com/Isoloir/.github/main/artwork/coulisse/logo.png),
-[transparent mark](https://raw.githubusercontent.com/Isoloir/.github/main/artwork/coulisse/signe.png)
-and [SwiftUI drawing](https://github.com/Isoloir/.github/blob/main/artwork/coulisse/SigneCoulisse.swift)
-are available in the Isoloir profile repository.
+coulisse’s three overlapping panels echo the layers of a SwiftUI interface. The
+[full-size logo](https://raw.githubusercontent.com/isoloir/.github/main/artwork/coulisse/logo.png),
+[transparent mark](https://raw.githubusercontent.com/isoloir/.github/main/artwork/coulisse/signe.png)
+and [SwiftUI drawing](https://github.com/isoloir/.github/blob/main/artwork/coulisse/SigneCoulisse.swift)
+are available in the isoloir profile repository.
 
-[EchoArtwork.swift](Sources/Coulisse/EchoArtwork.swift) draws Projecteur’s three triangles and
-Platine’s three discs. The same artwork appears in the app icons, the sign-in title, Settings
+[EchoArtwork.swift](Sources/Coulisse/EchoArtwork.swift) draws projecteur’s three triangles and
+platine’s three discs. The same artwork appears in the app icons, the sign-in title, Settings
 and the small logo in the Home navigation bar after scrolling.
 
 `EchoBrand` defines the launch and accent colors in the Xcode asset catalogs.
 In [Coulisse.swift](Sources/Coulisse/Coulisse.swift), `Palette.projecteur` and `Palette.platine`
 pair those colors with the backgrounds and the two other colors in `Color.echoGradient`.
 Primary controls use `Color.brandContent` on a solid `Color.echoButton` background.
-The button color doubles as `AccentColor` and is pink in Projecteur and pastel green in Platine.
+The button color doubles as `AccentColor` and is pink in projecteur and pastel green in platine.
 Progress indicators use the logo gradient.
 
 Apply [`echoLaunch`](Sources/Coulisse/EchoLaunch.swift) to the main window, outside the view that
@@ -68,7 +68,7 @@ With Reduce Motion enabled, the content appears immediately.
 
 After changing the artwork, run these commands on a Mac from the `coulisse` directory.
 The exporter updates colors and PNGs in both neighboring repositories, including launch assets,
-all three app icon variants, Platine’s default record and the Apple TV icon layers and banners.
+all three app icon variants, platine’s default record and the Apple TV icon layers and banners.
 
 ```sh
 swiftc -parse-as-library Sources/Coulisse/EchoArtwork.swift Outils/ExporterEchos.swift -o /tmp/exporter-echos
@@ -77,15 +77,15 @@ swiftc -parse-as-library Sources/Coulisse/EchoArtwork.swift Outils/ExporterEchos
 
 ## Adding a collection
 
-1. Start with [video requests](https://github.com/Isoloir/projecteur/blob/main/Shared/Views/RequestsView.swift)
-   or [audio downloads](https://github.com/Isoloir/platine/blob/main/iOS/Views/DownloadsView.swift).
+1. Start with [video requests](https://github.com/isoloir/projecteur/blob/main/Shared/Views/RequestsView.swift)
+   or [audio downloads](https://github.com/isoloir/platine/blob/main/iOS/Views/DownloadsView.swift).
    Keep sorting, search and display mode in the app. Attach tasks to the page that stays in place
    when the display mode changes.
 2. Pass identifiable items and a status to `CollectionPage`. Keep existing results visible during
    a refresh. Handle `.loading`, `.empty`, `.failed`, `.disconnected` and `.filtered` separately.
    Offer a way to reset filters in the filtered state. Size loading placeholders to match the content.
 3. Supply the filters, row, card and any toolbar actions. Use the same `CollectionRowLayout` for
-   the thumbnail and `MediaRow` spacing. Coulisse draws the separators. Enable `swipeActions` on
+   the thumbnail and `MediaRow` spacing. coulisse draws the separators. Enable `swipeActions` on
    iPhone and iPad lists that support swiping. On Mac, the scrolling stack keeps the app’s context
    menus. Screens that already scroll, such as `LetterList`, only need `collectionHeader`.
    On Apple TV, use `TVFilterPage` or a native list that supports focus navigation.
@@ -100,22 +100,22 @@ both display modes, loading, disconnection and error states. Test narrow and wid
 scrolling, back navigation, swipe actions, right-clicks and large text sizes. On Apple TV, check that
 focus moves from the filters to the grid and that you can navigate back from an empty screen.
 
-Run the toolkit tests from the Coulisse repository.
+Run the toolkit tests from the coulisse repository.
 
 ```sh
 xcodebuild -scheme Coulisse -destination 'platform=macOS,variant=Mac Catalyst' test
 ```
 
-From Projecteur, run `python3 outils/verifier_coulisse.py` to check both apps for common layout
+From projecteur, run `python3 outils/verifier_coulisse.py` to check both apps for common layout
 regressions. Add `--build` to run the toolkit tests and all six app builds as well.
 
 ## License and credits
 
-Coulisse is licensed under the [GNU Affero General Public License, version 3 only](LICENSE) (`AGPL-3.0-only`).
+coulisse is licensed under the [GNU Affero General Public License, version 3 only](LICENSE) (`AGPL-3.0-only`).
 
 The bundled Space Grotesk typeface is distributed under the
 [SIL Open Font License 1.1](Sources/Coulisse/Resources/SpaceGrotesk-OFL.txt).
 
 ---
 
-[Isoloir](https://github.com/Isoloir) · SwiftUI toolkit · [Manifeste](https://github.com/Isoloir/.github#readme)
+[isoloir](https://github.com/isoloir) · SwiftUI toolkit · [Manifeste](https://github.com/isoloir/.github#readme)
